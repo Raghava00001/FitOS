@@ -15,6 +15,16 @@ import {
   undoHabitSlotForDay
 } from "../engine/habits";
 import { localDateKey, toLocalDayKey } from "../engine/dates";
+import {
+  CORRUPT_BACKUP_PREFIX,
+  initialDailyStreak,
+  initialState,
+  normalizeHabit,
+  normalizeHydratedState,
+  parseStoredJson,
+  STORAGE_KEY,
+  USER_PROFILE_KEY
+} from "./persistence";
 import { AppPalette, getThemePalette } from "../theme";
 import {
   AppState,
@@ -27,28 +37,6 @@ import {
   UserProfile,
   WorkoutLog
 } from "../types";
-
-const STORAGE_KEY = "fitos-state-v1";
-const USER_PROFILE_KEY = "user_profile";
-
-const initialDailyStreak: DailyStreakState = {
-  current: 0,
-  lastCheckInDate: null
-};
-
-const initialState: AppState = {
-  hydrated: false,
-  profile: null,
-  tab: "exercise",
-  workoutLogs: [],
-  habits: [],
-  foodLogs: [],
-  dailyTotals: {},
-  activeChallenge: null,
-  completedChallengeIds: [],
-  activePlanId: null,
-  dailyStreak: initialDailyStreak
-};
 
 type AppContextValue = {
   state: AppState;
@@ -86,50 +74,6 @@ const daysBetween = (fromDateKey: string, toDateKey: string) => {
   return Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
 };
 
-const normalizeHabit = (habit: Habit): Habit => ({
-  ...habit,
-  completedSlotsToday: habit.completedSlotsToday ?? [],
-  historyDates: habit.historyDates ?? []
-});
-
-const normalizeDailyStreak = (streak?: Partial<DailyStreakState> | null): DailyStreakState => ({
-  current: typeof streak?.current === "number" && streak.current > 0 ? streak.current : 0,
-  lastCheckInDate: typeof streak?.lastCheckInDate === "string" ? streak.lastCheckInDate : null
-});
-
-const buildDailyTotals = (foodLogs: FoodLogEntry[]) =>
-  foodLogs.reduce<Record<string, DailyMacroTotals>>((acc, entry) => {
-    const dateKey = toLocalDayKey(entry.loggedAt);
-    const current = acc[dateKey] ?? { calories: 0, protein: 0, carbs: 0, fats: 0 };
-    acc[dateKey] = {
-      calories: current.calories + entry.calories,
-      protein: current.protein + entry.protein,
-      carbs: current.carbs + entry.carbs,
-      fats: current.fats + entry.fats
-    };
-    return acc;
-  }, {});
-
-const normalizeHydratedState = (parsed: Partial<AppState>): AppState => {
-  const foodLogs = (parsed.foodLogs ?? []).map((entry) => ({
-    ...entry,
-    loggedAt: typeof entry.loggedAt === "string" ? entry.loggedAt : new Date().toISOString()
-  })) as FoodLogEntry[];
-
-  return {
-    ...initialState,
-    ...parsed,
-    hydrated: true,
-    foodLogs,
-    dailyTotals:
-      parsed.dailyTotals && Object.keys(parsed.dailyTotals).length > 0
-        ? parsed.dailyTotals
-        : buildDailyTotals(foodLogs),
-    habits: (parsed.habits ?? []).map(normalizeHabit),
-    dailyStreak: normalizeDailyStreak(parsed.dailyStreak)
-  };
-};
-
 const themeFromScheme = (scheme: string | null | undefined): ThemeMode =>
   scheme === "light" ? "light" : "dark";
 
@@ -147,6 +91,8 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => themeFromScheme(colorScheme));
   const [state, setState] = useState<AppState>(initialState);
   const reminderSignatureRef = useRef<string>("");
+  // Set when the save could not be read at all; stops us overwriting it this session.
+  const persistBlockedRef = useRef(false);
 
   useEffect(() => {
     setThemeMode(themeFromScheme(colorScheme));
@@ -163,26 +109,27 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     const hydrate = async () => {
       try {
-        const stored = await AsyncStorage.getItem(STORAGE_KEY);
-        let parsed: Partial<AppState> = {};
-
-        if (stored) {
-          parsed = JSON.parse(stored) as Partial<AppState>;
+        const stored = parseStoredJson(await AsyncStorage.getItem(STORAGE_KEY));
+        if (!stored.ok) {
+          // Keep the unreadable save before the persist effect writes a fresh state over it.
+          await AsyncStorage.setItem(`${CORRUPT_BACKUP_PREFIX}${Date.now()}`, stored.raw);
+          console.warn("FitOS save was unreadable; backed it up and started fresh");
         }
+        let parsed = (stored.ok && stored.value && typeof stored.value === "object" ? stored.value : {}) as Partial<AppState>;
 
         if (!parsed.profile) {
-          const savedProfile = await AsyncStorage.getItem(USER_PROFILE_KEY);
-          if (savedProfile) {
-            parsed = {
-              ...parsed,
-              profile: JSON.parse(savedProfile) as UserProfile
-            };
+          const savedProfile = parseStoredJson(await AsyncStorage.getItem(USER_PROFILE_KEY));
+          if (savedProfile.ok && savedProfile.value) {
+            parsed = { ...parsed, profile: savedProfile.value as UserProfile };
           }
         }
 
         setState(normalizeHydratedState(parsed));
       } catch (error) {
-        console.warn("FitOS state hydration failed", error);
+        // Storage itself failed (not the data). Let the app open, but never persist
+        // this session: an empty state would overwrite the user's real save.
+        console.warn("FitOS state hydration failed; saving disabled this session", error);
+        persistBlockedRef.current = true;
         setState((current) => ({ ...current, hydrated: true }));
       }
     };
@@ -191,7 +138,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    if (!state.hydrated) return;
+    if (!state.hydrated || persistBlockedRef.current) return;
     void AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch((error) =>
       console.warn("FitOS state persist failed", error)
     );
