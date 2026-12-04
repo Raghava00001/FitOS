@@ -14,6 +14,8 @@ export const ScreenHero = ({
   metricLabel,
   accent,
   icon = "sparkles-outline",
+  onMetricPress,
+  metricHint,
 }: {
   eyebrow: string;
   title: string;
@@ -22,6 +24,10 @@ export const ScreenHero = ({
   metricLabel?: string;
   accent?: string;
   icon?: IconName;
+  /** Makes the metric box a button (e.g. open the readiness breakdown). */
+  onMetricPress?: () => void;
+  /** Short call to action shown under a pressable metric. */
+  metricHint?: string;
 }) => {
   const { palette } = useApp();
   const styles = useMemo(() => createStyles(palette), [palette]);
@@ -39,7 +45,13 @@ export const ScreenHero = ({
           <Text style={styles.heroTitle} numberOfLines={2}>{title}</Text>
         </View>
         {metric ? (
-          <View style={styles.heroMetric}>
+          <Pressable
+            disabled={!onMetricPress}
+            onPress={onMetricPress}
+            accessibilityRole={onMetricPress ? "button" : undefined}
+            accessibilityLabel={`${metric} ${metricLabel ?? ""}${metricHint ? `. ${metricHint}` : ""}`}
+            style={({ pressed }) => [styles.heroMetric, pressed ? styles.heroMetricPressed : null]}
+          >
             <Text
               style={[styles.heroMetricValue, { color: heroAccent }]}
               numberOfLines={1}
@@ -49,7 +61,13 @@ export const ScreenHero = ({
               {metric}
             </Text>
             {metricLabel ? <Text style={styles.heroMetricLabel}>{metricLabel}</Text> : null}
-          </View>
+            {onMetricPress && metricHint ? (
+              <View style={styles.heroMetricHintRow}>
+                <Text style={[styles.heroMetricHint, { color: heroAccent }]}>{metricHint}</Text>
+                <Ionicons name="chevron-forward" size={10} color={heroAccent} />
+              </View>
+            ) : null}
+          </Pressable>
         ) : null}
       </View>
       <Text style={styles.heroSubtitle}>{subtitle}</Text>
@@ -174,7 +192,10 @@ export const MiniStat = ({
   return (
     <View style={styles.miniStat}>
       <Text style={styles.miniLabel}>{label}</Text>
-      <Text style={styles.miniValue}>{value}</Text>
+      {/* Long single words ("notifications") shrink to fit instead of breaking mid-word. */}
+      <Text style={styles.miniValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+        {value}
+      </Text>
     </View>
   );
 };
@@ -333,13 +354,14 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       color: palette.textMuted,
       fontSize: 11,
       fontWeight: "800",
-      letterSpacing: 2,
+      letterSpacing: 1.4,
       textTransform: "uppercase"
     },
+    // Sized so one-word titles ("Progress", "Profile") fit beside the icon and metric at 360dp.
     heroTitle: {
       color: palette.text,
-      fontSize: 34,
-      lineHeight: 38,
+      fontSize: 28,
+      lineHeight: 32,
       fontWeight: "900"
     },
     heroMetric: {
@@ -357,6 +379,19 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       fontSize: 30,
       lineHeight: 34,
       fontWeight: "900"
+    },
+    heroMetricPressed: {
+      opacity: 0.75
+    },
+    heroMetricHintRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 2,
+      marginTop: 2
+    },
+    heroMetricHint: {
+      fontSize: 10,
+      fontWeight: "700"
     },
     heroMetricLabel: {
       color: palette.textMuted,
@@ -441,10 +476,10 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
     },
     keyStatLabel: {
       color: palette.textMuted,
-      fontSize: 13,
+      fontSize: 12,
       fontWeight: "700",
       textTransform: "uppercase",
-      letterSpacing: 2
+      letterSpacing: 1
     },
     keyStatValue: {
       color: palette.text,
@@ -492,29 +527,33 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       borderRadius: 999
     },
     metricLabel: {
+      flexShrink: 1,
       color: palette.textMuted,
       fontSize: 11,
       fontWeight: "700",
-      letterSpacing: 2
+      letterSpacing: 0.4
     },
     metricValue: {
       fontSize: 20,
       fontWeight: "800"
     },
+    // Three of these share a card row on a 360dp phone, so labels must fit ~65px.
     miniStat: {
       flex: 1,
       minWidth: 88,
       backgroundColor: palette.panelAlt,
       borderRadius: radius.lg,
-      padding: spacing.md,
+      paddingVertical: spacing.md,
+      paddingHorizontal: 10,
       gap: 6,
       ...shadows.card
     },
     miniLabel: {
       color: palette.textMuted,
-      fontSize: 13,
+      fontSize: 10,
+      lineHeight: 13,
       fontWeight: "700",
-      letterSpacing: 2,
+      letterSpacing: 0.4,
       textTransform: "uppercase"
     },
     miniValue: {

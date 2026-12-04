@@ -50,7 +50,10 @@ const stressLevels: LifestyleStress[] = ["low", "moderate", "high"];
 const activityLevels: ActivityLevel[] = ["low", "moderate", "high"];
 const recoveryLevels: RecoveryConsistency[] = ["poor", "average", "good"];
 const injuryAreas: MedicalFlagArea[] = ["knee", "shoulder", "back", "elbow", "other"];
-const reminderModes: ReminderMode[] = ["calendar", "notifications", "both"];
+const reminderModes: Array<{ id: ReminderMode; label: string }> = [
+  { id: "notifications", label: "Phone reminders on" },
+  { id: "off", label: "No reminders" }
+];
 const trainingDaysOptions = [2, 3, 4, 5, 6];
 const supplementOptions = [
   "whey protein",
@@ -169,12 +172,17 @@ export const OnboardingScreen = () => {
             <Text style={styles.stepBadgeText}>Step {progressLabel}</Text>
           </View>
         </View>
-        <Text style={styles.headline}>
-          Build your coach brain in {TOTAL_STEPS} quick screens.
-        </Text>
-        <Text style={styles.subhead}>
-          Every answer shapes your readiness score, stress profile, and daily coaching.
-        </Text>
+        {/* Full intro on the first step only; later steps keep just the progress, so the form sits higher. */}
+        {step === 0 ? (
+          <>
+            <Text style={styles.headline}>
+              Build your coach brain in {TOTAL_STEPS} quick screens.
+            </Text>
+            <Text style={styles.subhead}>
+              Every answer shapes your readiness score, stress profile, and daily coaching.
+            </Text>
+          </>
+        ) : null}
         <View style={styles.dotRow}>
           {stepDots.map((item) => (
             <View
@@ -547,14 +555,14 @@ export const OnboardingScreen = () => {
             ))}
           </View>
 
-          <Text style={styles.label}>Reminder mode</Text>
+          <Text style={styles.label}>Habit reminders</Text>
           <View style={styles.chips}>
             {reminderModes.map((mode) => (
               <OptionChip
-                key={mode}
-                label={mode}
-                selected={reminderMode === mode}
-                onPress={() => setReminderMode(mode)}
+                key={mode.id}
+                label={mode.label}
+                selected={reminderMode === mode.id}
+                onPress={() => setReminderMode(mode.id)}
               />
             ))}
           </View>

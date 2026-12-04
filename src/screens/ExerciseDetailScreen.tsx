@@ -12,7 +12,7 @@ import type { ExerciseStackParamList } from "../navigation/types";
 import { useApp } from "../store/AppContext";
 import { radius, spacing } from "../theme";
 import type { LoggedSet } from "../types";
-import { buildTrendPoints, dedupeMemoryHistory, DraftSet, makeDrafts } from "./exercise/helpers";
+import { buildTrendPoints, countLoggedDays, dedupeMemoryHistory, DraftSet, makeDrafts } from "./exercise/helpers";
 import { SessionLoggerCard } from "./exercise/SessionLoggerCard";
 import { useWorkoutTimers } from "./exercise/useWorkoutTimers";
 
@@ -180,9 +180,9 @@ export const ExerciseDetailScreen = ({ route, navigation }: Props) => {
         <Text style={styles.note}>{actionNote}</Text>
       </View>
 
-      <SectionCard title="Core loop" subtitle="Log the set you used today so the next session opens with the right memory." accent={palette.teal}>
+      <SectionCard title="Core loop" subtitle="Log today's set. Next time, FitOS starts you from it." accent={palette.teal}>
         <View style={styles.statRow}>
-          <MiniStat label="Memory" value={memoryHydrated ? "Ready" : "Loading"} />
+          <MiniStat label="Days logged" value={memoryHydrated ? `${countLoggedDays(memoryHistory)}` : "..."} />
           <MiniStat label="PR" value={bestSet ? `${bestSet.weight} kg x ${bestSet.reps}` : "Not yet"} />
           <MiniStat label="Last set" value={displayLast ? `${displayLast.weight} kg x ${displayLast.reps}` : "None"} />
         </View>

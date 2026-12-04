@@ -37,7 +37,7 @@ export const ExercisePickerPanel = ({ onOpenExercise }: Props) => {
   return (
     <SectionCard
       title="Pick a lift"
-      subtitle="Open an exercise to see its memory, form cues, trend and the full session logger."
+      subtitle="Tap a lift to see your history, form cues and the full set logger."
       accent={palette.orange}
     >
       <View style={styles.chips}>

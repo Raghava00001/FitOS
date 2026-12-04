@@ -329,7 +329,7 @@ export const ReadinessScreen = ({ navigation }: Props) => {
 
       <SectionCard
         title="Why the score landed here"
-        subtitle="The score only feels trustworthy when the underlying signals are visible."
+        subtitle="What went into today's readiness score."
         accent={zone.color}
       >
         <FactorBar
@@ -371,7 +371,7 @@ export const ReadinessScreen = ({ navigation }: Props) => {
 
       <SectionCard
         title="Coach plan for today"
-        subtitle="This should feel like advice you can act on immediately."
+        subtitle="What to do with today's readiness."
         accent={palette.orange}
       >
         <View style={styles.planList}>
@@ -391,7 +391,7 @@ export const ReadinessScreen = ({ navigation }: Props) => {
 
       <SectionCard
         title="Body and block context"
-        subtitle="Readiness should fit your body data and the training block around it."
+        subtitle="How your body data and recent training shape readiness."
         accent={palette.blue}
       >
         <View style={styles.contextGrid}>

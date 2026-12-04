@@ -1,14 +1,13 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Ionicons } from "@expo/vector-icons";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { OptionChip, ScreenHero } from "../components/ui";
 import { EXERCISES } from "../data/exercises";
-import { formatShortDate, getExerciseById, getExerciseLogs, recommendProgression } from "../engine/fitness";
+import { getExerciseById, getExerciseLogs, recommendProgression } from "../engine/fitness";
 import { useExerciseMemory } from "../hooks/useExerciseMemory";
 import type { ExerciseStackParamList } from "../navigation/types";
 import { useApp } from "../store/AppContext";
-import { DASHBOARD_MODES, DashboardMode, dedupeMemoryHistory } from "./exercise/helpers";
+import { countLoggedDays, DASHBOARD_MODES, DashboardMode, dedupeMemoryHistory } from "./exercise/helpers";
 import { ExercisePickerPanel } from "./exercise/ExercisePickerPanel";
 import { PlanPanel } from "./exercise/PlanPanel";
 import { useExerciseStyles } from "./exercise/styles";
@@ -126,25 +125,9 @@ export const ExerciseScreen = ({ navigation }: Props) => {
         metricLabel="ready"
         accent={readinessAccent}
         icon={dashboardMode === "plan" ? "map-outline" : dashboardMode === "train" ? "barbell-outline" : "flash-outline"}
+        onMetricPress={openReadiness}
+        metricHint="Why?"
       />
-
-      <View style={styles.pageMetaRow}>
-        <View style={styles.pageMetaPill}>
-          <Text style={styles.pageMetaLabel}>Today</Text>
-          <Text style={styles.pageMetaValue}>{formatShortDate(new Date().toISOString())}</Text>
-        </View>
-        <Pressable
-          onPress={openReadiness}
-          style={({ pressed }) => [styles.pageMetaPill, styles.pageMetaPillButton, pressed ? styles.pageMetaPillPressed : null]}
-        >
-          <Text style={styles.pageMetaLabel}>Readiness</Text>
-          <Text style={[styles.pageMetaValue, styles.pageMetaValueAccent]}>{metrics?.readinessScore ?? "--"}</Text>
-          <View style={styles.pageMetaActionRow}>
-            <Text style={styles.pageMetaAction}>Open full breakdown</Text>
-            <Ionicons name="chevron-forward" size={14} color={palette.orange} />
-          </View>
-        </Pressable>
-      </View>
 
       <View style={styles.modeRow}>
         {DASHBOARD_MODES.map((mode) => (
@@ -163,6 +146,7 @@ export const ExerciseScreen = ({ navigation }: Props) => {
           onOpenExercise={() => selectExercise(exercise.id)}
           quickLog={{
             memoryHydrated,
+            daysLogged: countLoggedDays(memoryHistory),
             bestSet,
             lastSet: displayLastSet,
             recentSets: recentMemorySets,

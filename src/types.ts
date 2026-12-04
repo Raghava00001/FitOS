@@ -22,7 +22,8 @@ export type SportType =
 export type LifestyleStress = "low" | "moderate" | "high";
 export type ActivityLevel = "low" | "moderate" | "high";
 export type RecoveryConsistency = "poor" | "average" | "good";
-export type ReminderMode = "calendar" | "notifications" | "both";
+// "calendar" and "both" come from older saves; calendar sync was never built, so they behave like "notifications".
+export type ReminderMode = "notifications" | "off" | "calendar" | "both";
 export type FoodPreference =
   | "vegetarian"
   | "non-vegetarian"

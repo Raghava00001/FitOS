@@ -40,10 +40,9 @@ const parseSlot = (slot: string): { hour: number; minute: number } | null => {
   return { hour, minute };
 };
 
-const shouldScheduleNotifications = (mode?: ReminderMode | null) => {
-  if (!mode) return true;
-  return mode === "notifications" || mode === "both";
-};
+// Only an explicit "off" disables reminders. Legacy "calendar" users picked it
+// expecting reminders, and calendar sync does not exist, so they get notifications.
+export const shouldScheduleNotifications = (mode?: ReminderMode | null) => mode !== "off";
 
 const ensurePermissions = async (): Promise<boolean> => {
   if (Platform.OS === "web") return false;

@@ -264,7 +264,7 @@ export const ProgressScreen = ({ navigation }: Props) => {
       <ScreenHero
         eyebrow="Daily command center"
         title="Progress"
-        subtitle="A live board for macros, habits, streak pressure, and the coach note that tells you what changed today."
+        subtitle="Today's macros, habits and coach note in one place."
         metric={`${todaysTotals.protein}`}
         metricLabel="protein"
         accent={palette.lime}
@@ -272,8 +272,8 @@ export const ProgressScreen = ({ navigation }: Props) => {
       />
 
       <SectionCard
-        title="Progress board"
-        subtitle="A simpler dashboard: see the day score first, then switch into nutrition or habits only when you need them."
+        title="Today"
+        subtitle="Your day at a glance. Switch to Nutrition or Habits for details."
         accent={palette.lime}
       >
         <View style={styles.metricRow}>
@@ -317,7 +317,7 @@ export const ProgressScreen = ({ navigation }: Props) => {
         <>
           <SectionCard
             title="Daily snapshot"
-            subtitle="The most useful numbers for today without opening every tracker."
+            subtitle="Key numbers for this week and month."
             accent={palette.gold}
           >
             <View style={styles.metricRow}>
@@ -334,7 +334,7 @@ export const ProgressScreen = ({ navigation }: Props) => {
 
           <SectionCard
             title="Habit heatmap"
-            subtitle="A single visual streak tracker so the page still feels lightweight."
+            subtitle="Pick a habit to see its streak calendar."
             accent={palette.teal}
           >
             {trackedHabit ? (
@@ -464,8 +464,8 @@ export const ProgressScreen = ({ navigation }: Props) => {
 
       {mode === "habits" ? (
         <SectionCard
-          title="Habit command center"
-          subtitle="Progress stays lightweight. Open the dedicated dashboard when you want to check slots, add habits, or recover a streak."
+          title="Habits"
+          subtitle="Tick off slots, add habits or recover a broken streak."
           accent={palette.blue}
         >
           <View style={styles.metricRow}>

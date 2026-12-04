@@ -1,45 +1,37 @@
 import "expo-dev-client";
 import React, { useMemo } from "react";
-import { SafeAreaView, StatusBar, StyleSheet, Text, View } from "react-native";
-import { NavigationContainer, DefaultTheme, DarkTheme } from "@react-navigation/native";
+import { StatusBar, StyleSheet, Text, View } from "react-native";
+import { NavigationContainer, DefaultTheme, DarkTheme, type Theme } from "@react-navigation/native";
+// The react-native SafeAreaView is iOS-only; Android (edge-to-edge since SDK 54) needs this one.
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { OnboardingScreen } from "./src/screens/OnboardingScreen";
 import { TabNavigator } from "./src/navigation/TabNavigator";
 import { AppProvider, useApp } from "./src/store/AppContext";
 import { spacing } from "./src/theme";
 
-// Navigation themes
-const FitOSDarkNavTheme = {
-  ...DarkTheme,
-  colors: {
-    ...DarkTheme.colors,
-    background: "#0A0A0A",
-    card: "#111111",
-    border: "#1F1F1F",
-    text: "#ffffff",
-    primary: "#F97316",
-  },
-};
-
-const FitOSLightNavTheme = {
-  ...DefaultTheme,
-  colors: {
-    ...DefaultTheme.colors,
-    background: "#F5F5F5",
-    card: "#FFFFFF",
-    border: "#E5E5E5",
-    text: "#0a0a0a",
-    primary: "#F97316",
-  },
+// Navigation theme built from the app palette so transitions and backgrounds match the Luxe theme.
+const buildNavTheme = (themeMode: "dark" | "light", palette: ReturnType<typeof useApp>["palette"]): Theme => {
+  const base = themeMode === "dark" ? DarkTheme : DefaultTheme;
+  return {
+    ...base,
+    colors: {
+      ...base.colors,
+      background: palette.background,
+      card: palette.panel,
+      border: palette.line,
+      text: palette.text,
+      primary: palette.orange,
+    },
+  };
 };
 
 // Dashboard (post-onboarding)
 const Dashboard = () => {
   const { themeMode, palette } = useApp();
-  const navTheme = themeMode === "dark" ? FitOSDarkNavTheme : FitOSLightNavTheme;
+  const navTheme = useMemo(() => buildNavTheme(themeMode, palette), [themeMode, palette]);
 
   return (
     <NavigationContainer theme={navTheme}>
-      <StatusBar barStyle={themeMode === "dark" ? "light-content" : "dark-content"} />
       <TabNavigator />
     </NavigationContainer>
   );
@@ -47,34 +39,35 @@ const Dashboard = () => {
 
 // Root
 const Root = () => {
-  const { state, palette } = useApp();
+  const { state, palette, themeMode } = useApp();
   const styles = useMemo(() => createStyles(palette), [palette]);
 
-  // Loading state
-  if (!state.hydrated) {
-    return (
-      <SafeAreaView style={styles.safe}>
+  // Bottom inset is left to the tab bar so it can sit above the gesture bar.
+  return (
+    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+      <StatusBar barStyle={themeMode === "dark" ? "light-content" : "dark-content"} />
+      {!state.hydrated ? (
         <View style={styles.loadingWrap}>
           <Text style={styles.brand}>FitOS</Text>
           <Text style={styles.loadingCopy}>Loading your coach brain...</Text>
         </View>
-      </SafeAreaView>
-    );
-  }
-
-  // No profile → onboarding
-  if (!state.profile) return <OnboardingScreen />;
-
-  // Main app
-  return <Dashboard />;
+      ) : !state.profile ? (
+        <OnboardingScreen />
+      ) : (
+        <Dashboard />
+      )}
+    </SafeAreaView>
+  );
 };
 
 // App entry
 export default function App() {
   return (
-    <AppProvider>
-      <Root />
-    </AppProvider>
+    <SafeAreaProvider>
+      <AppProvider>
+        <Root />
+      </AppProvider>
+    </SafeAreaProvider>
   );
 }
 

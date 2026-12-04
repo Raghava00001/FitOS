@@ -43,7 +43,7 @@ export const SessionLoggerCard = ({
   return (
     <SectionCard
       title="Full session logger"
-      subtitle="Track sets, reps, weight, rest, and sync the result back into memory."
+      subtitle="Log every set with weight, reps and rest, then save the session."
       accent={palette.lime}
     >
       <View style={styles.setTable}>

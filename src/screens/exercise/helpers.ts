@@ -59,6 +59,10 @@ export const dedupeMemoryHistory = (history: ExerciseMemoryEntry[]) => {
     .reverse();
 };
 
+/** Distinct local days with at least one logged set. */
+export const countLoggedDays = (history: ExerciseMemoryEntry[]) =>
+  new Set(history.map((entry) => toLocalDayKey(entry.date))).size;
+
 /** One point per day (the last set logged that day), newest five. */
 export const buildTrendPoints = (history: ExerciseMemoryEntry[]) => {
   const byDay = new Map<string, { date: string; weight: number }>();

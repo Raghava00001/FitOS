@@ -15,6 +15,7 @@ type SetSummary = { weight: number; reps: number } | null;
 
 type QuickLogProps = {
   memoryHydrated: boolean;
+  daysLogged: number;
   bestSet: SetSummary;
   lastSet: SetSummary;
   recentSets: Array<ExerciseMemoryEntry & { key: string }>;
@@ -46,6 +47,7 @@ export const TodayPanel = ({ exerciseName, onOpenExercise, quickLog, advice, onN
 
 const CoreLoopCard = ({
   memoryHydrated,
+  daysLogged,
   bestSet,
   lastSet,
   recentSets,
@@ -63,11 +65,11 @@ const CoreLoopCard = ({
   return (
     <SectionCard
       title={`Core loop - ${exerciseName}`}
-      subtitle="Log the set you used today so the next session opens with the right memory."
+      subtitle="Log today's set. Next time, FitOS starts you from it."
       accent={palette.teal}
     >
       <View style={styles.metricRow}>
-        <MiniStat label="Memory ready" value={memoryHydrated ? "Yes" : "Loading"} />
+        <MiniStat label="Days logged" value={memoryHydrated ? `${daysLogged}` : "..."} />
         <MiniStat label="PR" value={bestSet ? `${bestSet.weight} kg x ${bestSet.reps}` : "Not yet"} />
         <MiniStat label="Last set" value={lastSet ? `${lastSet.weight} kg x ${lastSet.reps}` : "None"} />
       </View>
@@ -151,7 +153,7 @@ const CoachGuardrailsCard = ({ advice }: { advice: ProgressionAdvice | null }) =
   return (
     <SectionCard
       title="Coach guardrails"
-      subtitle="Simple safety guidance so the dashboard stays practical instead of noisy."
+      subtitle="Suggested load for today, plus a safe path to a heavier target."
       accent={palette.red}
     >
       {advice ? (

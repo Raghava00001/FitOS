@@ -30,7 +30,7 @@ const SplitPlannerCard = ({ onNote }: Props) => {
   return (
     <SectionCard
       title="Split planner"
-      subtitle="Your active split first, with alternatives only when you want to change direction."
+      subtitle="Your active split, plus alternatives if you want a change."
       accent={palette.gold}
     >
       {activePlan ? (
@@ -76,7 +76,7 @@ const MuscleGeneratorCard = ({ onNote }: Props) => {
   return (
     <SectionCard
       title="Muscle generator"
-      subtitle="Pick a body part and keep the list short and actionable."
+      subtitle="Pick a muscle to see exercises for it."
       accent={palette.blue}
     >
       <View style={styles.chips}>
@@ -115,7 +115,7 @@ const RecentTimelineCard = () => {
   return (
     <SectionCard
       title="Recent timeline"
-      subtitle="Only the last few sessions, so the dashboard stays readable."
+      subtitle="Your last five saved workouts."
       accent={palette.teal}
     >
       {recentTimeline.length === 0 ? (

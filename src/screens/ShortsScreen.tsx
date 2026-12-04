@@ -32,9 +32,9 @@ export const ShortsScreen = () => {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <ScreenHero
-        eyebrow="Community lane"
+        eyebrow="Community"
         title="Shorts"
-        subtitle="A secondary progress feed for clips and ideas. Training stays the center of FitOS."
+        subtitle="Short clips and training ideas from the community."
         metric={`${feed.length}`}
         metricLabel="clips"
         accent={palette.gold}
@@ -43,20 +43,9 @@ export const ShortsScreen = () => {
 
       <SectionCard
         title="Shorts feed"
-        subtitle="Community clips stay secondary to training, but the lane is here for progress sharing and quick ideas."
+        subtitle="Share a clip of your progress or pick up a quick idea."
         accent={palette.orange}
       >
-        <View style={styles.heroStrip}>
-          <View style={styles.heroCopyWrap}>
-            <Text style={styles.heroEyebrow}>Secondary lane</Text>
-            <Text style={styles.heroHeadline}>Short-form clips, without taking over the app.</Text>
-          </View>
-          <View style={styles.heroCountPill}>
-            <Text style={styles.heroCountValue}>{feed.length}</Text>
-            <Text style={styles.heroCountLabel}>clips</Text>
-          </View>
-        </View>
-
         <PrimaryButton label="Upload workout clip" onPress={handleUploadMockClip} tone={palette.orange} />
 
         <View style={styles.noteCard}>
@@ -95,7 +84,7 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       paddingBottom: 120
     },
     pageHeader: {
-      paddingTop: 52,
+      paddingTop: spacing.sm,
       paddingBottom: 14,
       gap: 6
     },
@@ -115,54 +104,6 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       color: palette.textMuted,
       fontSize: 15,
       lineHeight: 24
-    },
-    heroStrip: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      gap: spacing.md,
-      alignItems: "stretch",
-      marginBottom: spacing.sm
-    },
-    heroCopyWrap: {
-      flex: 1,
-      gap: 6
-    },
-    heroEyebrow: {
-      color: palette.textMuted,
-      fontSize: 13,
-      fontWeight: "700",
-      textTransform: "uppercase",
-      letterSpacing: 2
-    },
-    heroHeadline: {
-      color: palette.text,
-      fontSize: 24,
-      lineHeight: 30,
-      fontWeight: "800"
-    },
-    heroCountPill: {
-      minWidth: 84,
-      borderRadius: radius.lg,
-      backgroundColor: palette.panelAlt,
-      padding: spacing.md,
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 4,
-      borderWidth: 1,
-      borderColor: palette.line,
-      ...shadows.card
-    },
-    heroCountValue: {
-      color: palette.orange,
-      fontSize: 32,
-      fontWeight: "800"
-    },
-    heroCountLabel: {
-      color: palette.textMuted,
-      fontSize: 12,
-      fontWeight: "700",
-      textTransform: "uppercase",
-      letterSpacing: 1.2
     },
     noteCard: {
       backgroundColor: palette.panelAlt,

@@ -39,6 +39,7 @@ export const ProfileScreen = () => {
   const [editSleepHours, setEditSleepHours] = useState("");
   const [editGoal, setEditGoal] = useState<FitnessGoal>("lean body");
   const [editWorkHours, setEditWorkHours] = useState("");
+  const [editRemindersOn, setEditRemindersOn] = useState(true);
   const [editError, setEditError] = useState("");
   const [profileNote, setProfileNote] = useState("Update body stats, sleep, and work hours here when your routine changes.");
   const [historyRows, setHistoryRows] = useState<
@@ -157,6 +158,7 @@ export const ProfileScreen = () => {
     setEditSleepHours(`${profile.sleepHours}`);
     setEditGoal(validGoal);
     setEditWorkHours(`${profile.workHoursPerDay}`);
+    setEditRemindersOn(profile.reminderMode !== "off");
     setEditError("");
     setIsEditOpen(true);
   };
@@ -192,7 +194,8 @@ export const ProfileScreen = () => {
       heightCm,
       sleepHours,
       primaryGoal: editGoal,
-      workHoursPerDay
+      workHoursPerDay,
+      reminderMode: editRemindersOn ? "notifications" : "off"
     });
     setEditError("");
     setProfileNote("Profile updated. Readiness and stress were recalculated from the new body and recovery inputs.");
@@ -245,19 +248,22 @@ export const ProfileScreen = () => {
         <ScreenHero
           eyebrow="Identity and reports"
           title="Profile"
-          subtitle="Body, fuel, plans, history, and shareable progress live here without stealing focus from training."
+          subtitle="Your stats, body report, diet plan and workout history."
           metric={rank}
           metricLabel="rank"
           accent={palette.blue}
           icon="person-circle-outline"
         />
 
-        <SectionCard
-          title="Profile board"
-          subtitle="Identity and current status first. Body, fuel, reports, and history stay one tap away."
-        >
+        <View style={styles.modeRow}>
+          {profileModes.map((entry) => (
+            <OptionChip key={entry.id} label={entry.label} selected={mode === entry.id} onPress={() => setMode(entry.id)} />
+          ))}
+        </View>
+
+        {mode === "overview" ? (
+        <SectionCard title="You" subtitle={`${profile.email || "No email set"} - goal: ${profile.primaryGoal}`}>
           <Text style={styles.name}>{profile.name}</Text>
-          <Text style={styles.copy}>{profile.email || "No email set"} - goal: {profile.primaryGoal}</Text>
           <View style={styles.metricRow}>
             <KeyStat label="Rank" value={rank} note={`${weekly.sessions} sessions this week`} highlight />
             <KeyStat label="BMI" value={`${metrics.bmi}`} note={metrics.bmiLabel} />
@@ -292,16 +298,12 @@ export const ProfileScreen = () => {
               <GhostButton label="Workout history" onPress={() => setMode("history")} />
             </View>
           </View>
-          <View style={styles.modeRow}>
-            {profileModes.map((entry) => (
-              <OptionChip key={entry.id} label={entry.label} selected={mode === entry.id} onPress={() => setMode(entry.id)} />
-            ))}
-          </View>
         </SectionCard>
+        ) : null}
 
         {mode === "overview" ? (
           <>
-            <SectionCard title="Plan + goal history" subtitle="Only the essentials for direction and adherence.">
+            <SectionCard title="Plan + goal history" subtitle="Your current goal and split.">
               {activePlan ? (
                 <View style={styles.panel}>
                   <Text style={styles.cardTitle}>{activePlan.name}</Text>
@@ -314,11 +316,11 @@ export const ProfileScreen = () => {
               <View style={styles.metricRow}>
                 <MiniStat label="Goal now" value={profile.primaryGoal} />
                 <MiniStat label="Food style" value={dietPlan?.style ?? "--"} />
-                <MiniStat label="Reminder mode" value={profile.reminderMode} />
+                <MiniStat label="Reminders" value={profile.reminderMode === "off" ? "Off" : "On"} />
               </View>
             </SectionCard>
 
-            <SectionCard title="Achievements" subtitle="A lighter overview of your current badge state.">
+            <SectionCard title="Achievements" subtitle="Badges you've earned so far.">
               <View style={styles.badgeWrap}>
                 {badges.map((badge) => (
                   <View key={badge} style={styles.badge}>
@@ -332,11 +334,11 @@ export const ProfileScreen = () => {
 
         {mode === "body" ? (
           <>
-            <SectionCard title="BMI + body analysis sheet" subtitle="Sample visual report inspired by printed body-composition sheets.">
+            <SectionCard title="BMI + body analysis sheet" subtitle="Your BMI and body-composition summary.">
               <BodyAnalysisSheet profile={profile} metrics={metrics} />
             </SectionCard>
 
-            <SectionCard title="Medical notes" subtitle="Protect joints, keep the important context easy to scan.">
+            <SectionCard title="Medical notes" subtitle="Injuries FitOS works around when suggesting loads.">
               <View style={styles.panel}>
                 <Text style={styles.cardTitle}>Medical notes</Text>
                 <Text style={styles.copy}>{profile.medicalNotes || "No medical notes saved."}</Text>
@@ -383,7 +385,7 @@ export const ProfileScreen = () => {
         ) : null}
 
         {mode === "reports" ? (
-          <SectionCard title="Reports + share card" subtitle="A compact summary card that is easier to screenshot and review.">
+          <SectionCard title="Reports + share card" subtitle="A summary card you can share or screenshot.">
             <View style={styles.metricRow}>
               <MiniStat label="Weekly sessions" value={`${weekly.sessions}`} />
               <MiniStat label="Monthly volume" value={`${monthly.volume} kg`} />
@@ -400,7 +402,7 @@ export const ProfileScreen = () => {
         ) : null}
 
         {mode === "history" ? (
-          <SectionCard title="Workout history" subtitle="Every saved set grouped by date. Tap an exercise to inspect the full trail.">
+          <SectionCard title="Workout history" subtitle="Every saved set by date. Tap an exercise to see its full history.">
             {historyLoading ? (
               <View style={styles.searchState}>
                 <ActivityIndicator color={palette.orange} />
@@ -489,6 +491,13 @@ export const ProfileScreen = () => {
                 ))}
               </View>
             </View>
+            <View style={styles.goalGroup}>
+              <Text style={styles.goalLabel}>Habit reminders</Text>
+              <View style={styles.chips}>
+                <OptionChip label="On" selected={editRemindersOn} onPress={() => setEditRemindersOn(true)} />
+                <OptionChip label="Off" selected={!editRemindersOn} onPress={() => setEditRemindersOn(false)} />
+              </View>
+            </View>
             {editError ? <Text style={styles.errorText}>{editError}</Text> : null}
             <View style={styles.actionRow}>
               <View style={styles.actionItem}>
@@ -517,7 +526,7 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       gap: spacing.lg
     },
     pageHeader: {
-      paddingTop: 52,
+      paddingTop: spacing.sm,
       paddingBottom: 14,
       gap: 6
     },
@@ -538,6 +547,11 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       fontSize: 15,
       lineHeight: 24
     },
+    name: {
+      color: palette.text,
+      fontSize: 30,
+      fontWeight: "900"
+    },
     modeRow: {
       flexDirection: "row",
       flexWrap: "wrap",
@@ -547,11 +561,6 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       flexDirection: "row",
       flexWrap: "wrap",
       gap: spacing.sm
-    },
-    name: {
-      color: palette.text,
-      fontWeight: "800",
-      fontSize: 32
     },
     overviewGrid: {
       gap: spacing.sm
