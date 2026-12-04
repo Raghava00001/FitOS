@@ -34,11 +34,17 @@ const getLatestLogDate = (logs: WorkoutLog[]) =>
     undefined
   );
 
-export const formatShortDate = (value: string) =>
-  new Date(value).toLocaleDateString("en-US", {
+const DAY_KEY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** Formats a timestamp or a local day key (YYYY-MM-DD, read as a local date rather than UTC midnight). */
+export const formatShortDate = (value: string) => {
+  const dayKey = DAY_KEY_PATTERN.exec(value);
+  const date = dayKey ? new Date(Number(dayKey[1]), Number(dayKey[2]) - 1, Number(dayKey[3])) : new Date(value);
+  return date.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric"
   });
+};
 
 export const calculateBMI = (profile: UserProfile) => {
   const meters = profile.heightCm / 100;
