@@ -15,6 +15,9 @@ import {
   undoHabitSlotForDay
 } from "../engine/habits";
 import { localDateKey, toLocalDayKey } from "../engine/dates";
+import { appendQuickSet, importLegacyMemory } from "../engine/workoutLog";
+import { EXERCISES } from "../data/exercises";
+import { readLegacyExerciseMemory } from "./legacyMemory";
 import {
   buildDailyTotals,
   CORRUPT_BACKUP_PREFIX,
@@ -52,6 +55,15 @@ type AppContextValue = {
   completeOnboarding: (profile: UserProfile) => void;
   updateProfile: (updates: Partial<UserProfile>) => void;
   logWorkout: (entry: Omit<WorkoutLog, "id" | "date"> & { date?: string }) => void;
+  /** Adds one set to today's session for the lift. */
+  logQuickSet: (input: {
+    exerciseId: string;
+    exerciseName: string;
+    weightKg: number;
+    reps: number;
+    restSeconds: number;
+    now: string;
+  }) => void;
   completeHabitSlot: (habitId: string, slot: string) => void;
   undoHabitSlot: (habitId: string, slot: string) => void;
   addHabit: (habit: Pick<Habit, "name" | "category" | "timeSlots">) => void;
@@ -80,6 +92,23 @@ const daysBetween = (fromDateKey: string, toDateKey: string) => {
 const themeFromScheme = (scheme: string | null | undefined): ThemeMode =>
   scheme === "light" ? "light" : "dark";
 
+/** Set once the old per-lift histories have been merged into the saved workout logs. */
+const LEGACY_MEMORY_IMPORTED_KEY = "fitos-legacy-memory-imported-v1";
+
+/** Merges pre-unification per-lift histories into the workout logs (first launch after the update). */
+const importLegacyMemoryIfNeeded = async (state: AppState): Promise<{ state: AppState; imported: boolean }> => {
+  if ((await AsyncStorage.getItem(LEGACY_MEMORY_IMPORTED_KEY)) !== null) return { state, imported: false };
+  const legacy = await Promise.all(
+    EXERCISES.map(async (exercise) => ({ exercise, entries: await readLegacyExerciseMemory(exercise.name) }))
+  );
+  const workoutLogs = importLegacyMemory(
+    state.workoutLogs,
+    legacy.filter((item) => item.entries.length > 0),
+    (index) => createId(`workout-imported-${index}`)
+  );
+  return { state: { ...state, workoutLogs }, imported: true };
+};
+
 const persistUserProfile = async (profile: UserProfile | null) => {
   if (!profile) return;
   try {
@@ -96,6 +125,8 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   const reminderSignatureRef = useRef<string>("");
   // Set when the save could not be read at all; stops us overwriting it this session.
   const persistBlockedRef = useRef(false);
+  // True until the first save that includes imported legacy sets has landed.
+  const legacyImportPendingRef = useRef(false);
 
   useEffect(() => {
     setThemeMode(themeFromScheme(colorScheme));
@@ -127,7 +158,9 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
           }
         }
 
-        setState(normalizeHydratedState(parsed));
+        const { state: withLegacy, imported } = await importLegacyMemoryIfNeeded(normalizeHydratedState(parsed));
+        legacyImportPendingRef.current = imported;
+        setState(withLegacy);
       } catch (error) {
         // Storage itself failed (not the data). Let the app open, but never persist
         // this session: an empty state would overwrite the user's real save.
@@ -142,9 +175,13 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     if (!state.hydrated || persistBlockedRef.current) return;
-    void AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch((error) =>
-      console.warn("FitOS state persist failed", error)
-    );
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+      .then(async () => {
+        if (!legacyImportPendingRef.current) return;
+        legacyImportPendingRef.current = false;
+        await AsyncStorage.setItem(LEGACY_MEMORY_IMPORTED_KEY, new Date().toISOString());
+      })
+      .catch((error) => console.warn("FitOS state persist failed", error));
   }, [state]);
 
   const palette = useMemo(() => getThemePalette(themeMode), [themeMode]);
@@ -274,6 +311,13 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     }));
   };
 
+  const logQuickSet: AppContextValue["logQuickSet"] = (input) => {
+    setState((current) => ({
+      ...current,
+      workoutLogs: appendQuickSet(current.workoutLogs, { ...input, id: createId("workout") })
+    }));
+  };
+
   const completeHabitSlot: AppContextValue["completeHabitSlot"] = (habitId, slot) => {
     const today = localDateKey();
     const target = state.habits.find((habit) => habit.id === habitId);
@@ -396,6 +440,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     completeOnboarding,
     updateProfile,
     logWorkout,
+    logQuickSet,
     completeHabitSlot,
     undoHabitSlot,
     addHabit,

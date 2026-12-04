@@ -83,9 +83,18 @@ const normalizeFoodLog = (entry: Partial<FoodLogEntry>, now: string): FoodLogEnt
     loggedAt: typeof entry.loggedAt === "string" ? entry.loggedAt : now
   }) as FoodLogEntry;
 
-const normalizeWorkoutLog = (log: WorkoutLog): WorkoutLog => ({
+const normalizeWorkoutLog = (log: WorkoutLog, now: string): WorkoutLog => ({
   ...log,
+  exerciseName: typeof log.exerciseName === "string" ? log.exerciseName : "Exercise",
+  date: typeof log.date === "string" ? log.date : now,
   sets: asArray<WorkoutLog["sets"][number]>(log.sets)
+    .filter(isRecord)
+    .map((set) => ({
+      ...set,
+      reps: finiteOr(set.reps, 0),
+      weightKg: finiteOr(set.weightKg, 0),
+      loggedAt: typeof set.loggedAt === "string" ? set.loggedAt : undefined
+    }))
 });
 
 /**
@@ -104,7 +113,7 @@ export const normalizeHydratedState = (input: unknown, now = new Date().toISOStr
     ...parsed,
     hydrated: true,
     profile: isRecord(parsed.profile) ? (parsed.profile as UserProfile) : null,
-    workoutLogs: asArray<WorkoutLog>(parsed.workoutLogs).filter(isRecord).map(normalizeWorkoutLog),
+    workoutLogs: asArray<WorkoutLog>(parsed.workoutLogs).filter(isRecord).map((log) => normalizeWorkoutLog(log, now)),
     habits: asArray<Habit>(parsed.habits).filter(isRecord).map(normalizeHabit),
     foodLogs,
     // Rebuilt every load so older UTC-keyed totals move to local days.

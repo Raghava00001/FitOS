@@ -121,6 +121,8 @@ export interface LoggedSet {
   weightKg: number;
   restSeconds: number;
   durationSeconds: number;
+  /** When this set was logged, for sets added one at a time; otherwise the log's date applies. */
+  loggedAt?: string;
 }
 
 export interface WorkoutLog {

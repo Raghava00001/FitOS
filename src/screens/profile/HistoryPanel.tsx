@@ -1,46 +1,28 @@
 // "History" mode: every saved session grouped by day; tap a row to expand that lift's full history in place.
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
-import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { SectionCard } from "../../components/ui";
-import { EXERCISES } from "../../data/exercises";
 import { formatShortDate } from "../../engine/fitness";
-import { readExerciseMemory } from "../../hooks/useExerciseMemory";
+import { memoryEntriesFor } from "../../engine/workoutLog";
 import { useApp } from "../../store/AppContext";
 import { buildExerciseHistoryRows, groupHistoryByDay, HistoryRow } from "./helpers";
 import { useProfileStyles } from "./styles";
 
+/** One row per lift per day, from the shared workout logs (every lift ever logged, custom ones too). */
 const useWorkoutHistory = () => {
   const { state } = useApp();
-  const [rows, setRows] = useState<HistoryRow[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-
-  useFocusEffect(
-    useCallback(() => {
-      let cancelled = false;
-      setLoading(true);
-      setError("");
-      Promise.all(
-        EXERCISES.map(async (exercise) => buildExerciseHistoryRows(exercise, await readExerciseMemory(exercise.name)))
-      )
-        .then((loaded) => {
-          if (!cancelled) setRows(loaded.flat());
-        })
-        .catch(() => {
-          if (!cancelled) setError("Workout history could not be loaded right now.");
-        })
-        .finally(() => {
-          if (!cancelled) setLoading(false);
-        });
-      return () => {
-        cancelled = true;
-      };
-    }, [state.workoutLogs.length])
-  );
-
-  return { rows, loading, error };
+  const rows = useMemo(() => {
+    const lifts = new Map<string, { id: string; name: string }>();
+    state.workoutLogs.forEach((log) => {
+      const key = log.exerciseName.trim().toLowerCase();
+      if (!lifts.has(key)) lifts.set(key, { id: log.exerciseId, name: log.exerciseName });
+    });
+    return [...lifts.values()].flatMap((lift) =>
+      buildExerciseHistoryRows(lift, memoryEntriesFor(state.workoutLogs, lift.name))
+    );
+  }, [state.workoutLogs]);
+  return { rows, loading: !state.hydrated, error: "" };
 };
 
 const plural = (count: number) => `${count} ${count === 1 ? "set" : "sets"}`;

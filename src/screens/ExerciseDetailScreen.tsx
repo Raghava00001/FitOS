@@ -34,8 +34,7 @@ export const ExerciseDetailScreen = ({ route, navigation }: Props) => {
     history: memoryHistory,
     lastSet: memoryLastSet,
     bestSet,
-    logSet,
-    logSets
+    logSet
   } = useExerciseMemory(exercise.name);
 
   const advice = useMemo(() => {
@@ -130,7 +129,6 @@ export const ExerciseDetailScreen = ({ route, navigation }: Props) => {
       return;
     }
     logWorkout({ exerciseId: exercise.id, exerciseName: exercise.name, sets, notes });
-    await logSets(sets.map((s) => ({ weightKg: s.weightKg, reps: s.reps })));
     timers.finishSession();
     const totalVolume = sets.reduce((sum, s) => sum + s.weightKg * s.reps, 0);
     navigation.replace("WorkoutSummary", {
