@@ -246,6 +246,43 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       lineHeight: 30,
       fontWeight: "800",
     },
+    checkInGroup: {
+      gap: spacing.sm,
+    },
+    checkInLabel: {
+      color: palette.textMuted,
+      fontSize: 12,
+      fontWeight: "800",
+      textTransform: "uppercase",
+      letterSpacing: 1.6,
+    },
+    checkInChips: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: spacing.sm,
+    },
+    checkInSummary: {
+      backgroundColor: palette.panelAlt,
+      borderRadius: radius.lg,
+      padding: spacing.md,
+    },
+    checkInSummaryText: {
+      color: palette.text,
+      fontSize: 15,
+      lineHeight: 24,
+    },
+    checkInActions: {
+      flexDirection: "row",
+      gap: spacing.sm,
+    },
+    checkInAction: {
+      flex: 1,
+    },
+    errorText: {
+      color: palette.orange,
+      fontSize: 14,
+      lineHeight: 20,
+    },
     contextNote: {
       color: palette.textMuted,
       fontSize: 13,

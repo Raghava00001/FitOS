@@ -8,13 +8,14 @@ import { getBodyCompositionLabel } from "../engine/fitness";
 import type { ExerciseStackParamList } from "../navigation/types";
 import { useApp } from "../store/AppContext";
 import { buildReadinessFactors, describeInjuries, describeLoadMode, getReadinessZone } from "./readiness/model";
+import { CheckInCard } from "./readiness/CheckInCard";
 import { FactorBar, ScoreDial, useToneColor } from "./readiness/ScoreParts";
 import { useReadinessStyles } from "./readiness/styles";
 
 type Props = NativeStackScreenProps<ExerciseStackParamList, "Readiness">;
 
 export const ReadinessScreen = ({ navigation }: Props) => {
-  const { state, metrics, palette } = useApp();
+  const { state, metrics, palette, todayCheckIn } = useApp();
   const styles = useReadinessStyles();
   const toneColor = useToneColor();
   const profile = state.profile;
@@ -36,7 +37,9 @@ export const ReadinessScreen = ({ navigation }: Props) => {
   const progression = metrics.safeProgressionRangePct;
   const zone = getReadinessZone(readiness, progression);
   const zoneColor = toneColor(zone.tone);
-  const factors = buildReadinessFactors(profile, metrics);
+  const factors = buildReadinessFactors(profile, metrics, todayCheckIn);
+  const sleepHours = todayCheckIn?.sleepHours ?? profile.sleepHours;
+  const sleepQuality = todayCheckIn?.sleepQuality ?? profile.sleepQuality;
   const stress = metrics.stressScore;
 
   return (
@@ -48,6 +51,8 @@ export const ReadinessScreen = ({ navigation }: Props) => {
         <Text style={styles.headline}>Readiness</Text>
         <Text style={styles.heroCopy}>Today's score, what it means for your session, and why it landed here.</Text>
       </View>
+
+      <CheckInCard />
 
       <View style={styles.heroCard}>
         <View style={styles.heroHeaderRow}>
@@ -85,8 +90,8 @@ export const ReadinessScreen = ({ navigation }: Props) => {
         <View style={styles.signalRow}>
           <View style={styles.signalCard}>
             <Text style={styles.signalLabel}>Sleep</Text>
-            <Text style={styles.signalValue}>{profile.sleepHours}h</Text>
-            <Text style={styles.signalNote}>quality {profile.sleepQuality}/5</Text>
+            <Text style={styles.signalValue}>{sleepHours}h</Text>
+            <Text style={styles.signalNote}>{todayCheckIn ? "last night" : "usual"}, quality {sleepQuality}/5</Text>
           </View>
           <View style={styles.signalCard}>
             <Text style={styles.signalLabel}>Stress</Text>

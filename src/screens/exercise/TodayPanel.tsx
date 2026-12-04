@@ -39,7 +39,7 @@ type Props = {
 export const TodayPanel = ({ exerciseName, onOpenExercise, quickLog, advice, onNote, onOpenReadiness }: Props) => (
   <>
     <CoreLoopCard {...quickLog} exerciseName={exerciseName} onOpenExercise={onOpenExercise} />
-    <DailyStreakCard onNote={onNote} />
+    <DailyStreakCard onNote={onNote} onOpenReadiness={onOpenReadiness} />
     <CoachGuardrailsCard advice={advice} />
     <GhostButton label="Open readiness breakdown" onPress={onOpenReadiness} />
   </>
@@ -100,8 +100,8 @@ const CoreLoopCard = ({
   );
 };
 
-const DailyStreakCard = ({ onNote }: { onNote: (note: string) => void }) => {
-  const { state, palette, checkInDailyStreak } = useApp();
+const DailyStreakCard = ({ onNote, onOpenReadiness }: { onNote: (note: string) => void; onOpenReadiness: () => void }) => {
+  const { state, palette, todayCheckIn } = useApp();
   const styles = useExerciseStyles();
   const streak = getDailyStreakView(state.dailyStreak, localDateKey());
 
@@ -126,11 +126,15 @@ const DailyStreakCard = ({ onNote }: { onNote: (note: string) => void }) => {
           <Text style={styles.streakPillLabel}>{streak.pillLabel}</Text>
         </View>
       </View>
+      {/* The morning check-in (or a saved workout) is what counts a day toward the streak. */}
       <PrimaryButton
-        label={streak.buttonLabel}
+        label={todayCheckIn ? streak.buttonLabel : "Check in for today"}
         onPress={() => {
-          checkInDailyStreak();
-          onNote(streak.checkInNote);
+          if (todayCheckIn) {
+            onNote(streak.checkInNote);
+            return;
+          }
+          onOpenReadiness();
         }}
       />
     </SectionCard>

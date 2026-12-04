@@ -1,7 +1,9 @@
 // Pure load/save helpers for the app state. No React or AsyncStorage here, so it is unit tested.
 import { toLocalDayKey } from "../engine/dates";
+import { normalizeCheckIn, upsertCheckIn } from "../engine/checkIn";
 import type {
   AppState,
+  DailyCheckIn,
   DailyMacroTotals,
   DailyStreakState,
   FoodLogEntry,
@@ -31,7 +33,8 @@ export const initialState: AppState = {
   activeChallenge: null,
   completedChallengeIds: [],
   activePlanId: null,
-  dailyStreak: initialDailyStreak
+  dailyStreak: initialDailyStreak,
+  checkIns: []
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -121,7 +124,11 @@ export const normalizeHydratedState = (input: unknown, now = new Date().toISOStr
     completedChallengeIds: asStringArray(parsed.completedChallengeIds),
     activeChallenge: isRecord(parsed.activeChallenge) ? parsed.activeChallenge : null,
     activePlanId: typeof parsed.activePlanId === "string" ? parsed.activePlanId : null,
-    dailyStreak: normalizeDailyStreak(parsed.dailyStreak)
+    dailyStreak: normalizeDailyStreak(parsed.dailyStreak),
+    checkIns: asArray<unknown>(parsed.checkIns)
+      .map(normalizeCheckIn)
+      .filter((entry): entry is DailyCheckIn => entry !== null)
+      .reduce<DailyCheckIn[]>(upsertCheckIn, [])
   };
 };
 

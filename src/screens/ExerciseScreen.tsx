@@ -20,7 +20,7 @@ type Props = NativeStackScreenProps<ExerciseStackParamList, "ExerciseToday">;
  * lift (full training happens on ExerciseDetail), Plan = split + ideas.
  */
 export const ExerciseScreen = ({ navigation }: Props) => {
-  const { state, metrics, palette } = useApp();
+  const { state, metrics, palette, todayCheckIn } = useApp();
   const styles = useExerciseStyles();
   const profile = state.profile;
   const [dashboardMode, setDashboardMode] = useState<DashboardMode>("today");
@@ -126,7 +126,7 @@ export const ExerciseScreen = ({ navigation }: Props) => {
         accent={readinessAccent}
         icon={dashboardMode === "plan" ? "map-outline" : dashboardMode === "train" ? "barbell-outline" : "flash-outline"}
         onMetricPress={openReadiness}
-        metricHint="Why?"
+        metricHint={todayCheckIn ? "Why?" : "Check in"}
       />
 
       <View style={styles.modeRow}>

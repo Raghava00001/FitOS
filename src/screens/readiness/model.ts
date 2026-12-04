@@ -1,5 +1,6 @@
 // Pure logic behind the Readiness screen: zone, coach plan and the factors behind the score.
-import type { UserProfile } from "../../types";
+import { ENERGY_LABELS, SORENESS_LABELS } from "../../engine/checkIn";
+import type { DailyCheckIn, UserProfile } from "../../types";
 
 export type Tone = "good" | "caution" | "bad" | "info" | "load";
 
@@ -88,7 +89,14 @@ type FactorMetrics = {
   totalWeightLiftedWeek: number;
 };
 
-export const buildReadinessFactors = (profile: UserProfile, metrics: FactorMetrics): ReadinessFactor[] => {
+export const buildReadinessFactors = (
+  baseProfile: UserProfile,
+  metrics: FactorMetrics,
+  checkIn: DailyCheckIn | null = null
+): ReadinessFactor[] => {
+  const profile = checkIn
+    ? { ...baseProfile, sleepHours: checkIn.sleepHours, sleepQuality: checkIn.sleepQuality }
+    : baseProfile;
   const sleep = clamp(Math.round((Math.min(profile.sleepHours, 8) / 8) * 55 + profile.sleepQuality * 9), 0, 100);
   const stress = clamp(Math.round(metrics.stressScore), 0, 100);
   const recovery = clamp(Math.round(metrics.recoveryPotential), 0, 100);
@@ -101,9 +109,21 @@ export const buildReadinessFactors = (profile: UserProfile, metrics: FactorMetri
       value: sleep,
       hint: "higher is better",
       tone: profile.sleepHours >= 7 ? "good" : "caution",
-      // Sleep comes from the profile, not a nightly log, so don't call it "last night".
-      note: `Usual sleep ${profile.sleepHours}h at quality ${profile.sleepQuality}/5. Update it in Profile if it changes.`
+      note: checkIn
+        ? `Last night: ${checkIn.sleepHours}h at quality ${checkIn.sleepQuality}/5 (today's check-in).`
+        : `Usual sleep ${profile.sleepHours}h at quality ${profile.sleepQuality}/5. Check in to use last night's sleep.`
     },
+    ...(checkIn
+      ? [
+          {
+            label: "How you feel",
+            value: clamp(Math.round(((6 - checkIn.soreness) + checkIn.energy - 2) * 12.5), 0, 100),
+            hint: "higher is better" as const,
+            tone: (checkIn.soreness >= 4 || checkIn.energy <= 2 ? "caution" : "good") as Tone,
+            note: `Soreness ${SORENESS_LABELS[checkIn.soreness].toLowerCase()}, energy ${ENERGY_LABELS[checkIn.energy].toLowerCase()}.`
+          }
+        ]
+      : []),
     {
       label: "Stress",
       value: stress,

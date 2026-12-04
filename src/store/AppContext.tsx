@@ -16,6 +16,7 @@ import {
 } from "../engine/habits";
 import { localDateKey, toLocalDayKey } from "../engine/dates";
 import { appendQuickSet, importLegacyMemory } from "../engine/workoutLog";
+import { findCheckIn, upsertCheckIn } from "../engine/checkIn";
 import { EXERCISES } from "../data/exercises";
 import { readLegacyExerciseMemory } from "./legacyMemory";
 import {
@@ -32,6 +33,7 @@ import {
 import { AppPalette, getThemePalette } from "../theme";
 import {
   AppState,
+  DailyCheckIn,
   DailyMacroTotals,
   DailyStreakState,
   FoodItem,
@@ -74,6 +76,9 @@ type AppContextValue = {
   drawChallenge: () => void;
   completeChallenge: () => void;
   checkInDailyStreak: () => void;
+  /** Today's check-in, if the user has done one. */
+  todayCheckIn: DailyCheckIn | null;
+  saveCheckIn: (checkIn: Omit<DailyCheckIn, "date">) => void;
   setThemeMode: (mode: ThemeMode) => void;
 };
 
@@ -186,10 +191,18 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
 
   const palette = useMemo(() => getThemePalette(themeMode), [themeMode]);
 
+  const todayKey = localDateKey();
+  const todayCheckIn = useMemo(() => findCheckIn(state.checkIns, todayKey), [state.checkIns, todayKey]);
+
   const metrics = useMemo(() => {
     if (!state.profile) return null;
-    return deriveMetrics(state.profile, state.workoutLogs, state.habits.map((habit) => normalizeHabitForToday(habit)));
-  }, [state.profile, state.workoutLogs, state.habits]);
+    return deriveMetrics(
+      state.profile,
+      state.workoutLogs,
+      state.habits.map((habit) => normalizeHabitForToday(habit)),
+      todayCheckIn
+    );
+  }, [state.profile, state.workoutLogs, state.habits, todayCheckIn]);
 
   const dietPlan = useMemo(() => {
     if (!state.profile || !metrics) return null;
@@ -309,6 +322,15 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
         ...current.workoutLogs
       ]
     }));
+  };
+
+  const saveCheckIn: AppContextValue["saveCheckIn"] = (checkIn) => {
+    setState((current) => ({
+      ...current,
+      checkIns: upsertCheckIn(current.checkIns, { ...checkIn, date: localDateKey() })
+    }));
+    // Checking in counts the day toward the daily streak.
+    checkInDailyStreak();
   };
 
   const logQuickSet: AppContextValue["logQuickSet"] = (input) => {
@@ -441,6 +463,8 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     updateProfile,
     logWorkout,
     logQuickSet,
+    todayCheckIn,
+    saveCheckIn,
     completeHabitSlot,
     undoHabitSlot,
     addHabit,

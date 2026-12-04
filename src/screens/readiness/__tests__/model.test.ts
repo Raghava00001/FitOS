@@ -42,7 +42,8 @@ test("factors are clamped, labelled for direction, and describe no work honestly
   assert.equal(byLabel["Stress"].tone, "bad");
   assert.equal(byLabel["Training this week"].value, 100);
   assert.equal(byLabel["Sleep"].tone, "caution");
-  assert.doesNotMatch(byLabel["Sleep"].note, /last night/);
+  assert.match(byLabel["Sleep"].note, /^Usual sleep 6h/);
+  assert.equal(byLabel["How you feel"], undefined);
   assert.match(byLabel["Work load"].note, /No regular work hours/);
   assert.equal(byLabel["Stress"].note, "Lifestyle stress is moderate.");
   assert.equal(byLabel["Work load"].tone, "good");
@@ -51,4 +52,16 @@ test("factors are clamped, labelled for direction, and describe no work honestly
 test("describeInjuries lists flagged areas", () => {
   assert.match(describeInjuries([{ area: "knee", note: "" }, { area: "back", note: "x" }]), /knee, back/);
   assert.match(describeInjuries([]), /No injuries flagged/);
+});
+
+test("with a check-in, sleep uses last night and a 'How you feel' factor appears", () => {
+  const factors = buildReadinessFactors(
+    profile,
+    { stressScore: 40, recoveryPotential: 60, totalSetsWeek: 0, totalWeightLiftedWeek: 0 },
+    { date: "2026-12-04", sleepHours: 5, sleepQuality: 2, soreness: 4, energy: 2 }
+  );
+  const byLabel = Object.fromEntries(factors.map((factor) => [factor.label, factor]));
+  assert.match(byLabel["Sleep"].note, /^Last night: 5h/);
+  assert.equal(byLabel["How you feel"].tone, "caution");
+  assert.match(byLabel["How you feel"].note, /sore/);
 });

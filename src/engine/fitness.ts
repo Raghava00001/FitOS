@@ -1,8 +1,10 @@
 import { CHALLENGE_POOL } from "../data/mockContent";
+import { applyCheckInToProfile, checkInReadinessAdjustment } from "./checkIn";
 import { EXERCISES } from "../data/exercises";
 import { daysBetween, localDateKey, shiftDayKey, toLocalDayKey, weekStartKey } from "./dates";
 import {
   Challenge,
+  DailyCheckIn,
   DerivedMetrics,
   DietPlan,
   ExerciseDefinition,
@@ -160,13 +162,20 @@ export const getTrainingLoadSuitability = (readiness: number, stress: number) =>
 };
 
 export const deriveMetrics = (
-  profile: UserProfile,
+  baseProfile: UserProfile,
   logs: WorkoutLog[],
-  habits: Habit[]
+  habits: Habit[],
+  checkIn: DailyCheckIn | null = null
 ): DerivedMetrics => {
+  // A check-in swaps in last night's sleep for the usual values; soreness and energy adjust readiness.
+  const profile = applyCheckInToProfile(baseProfile, checkIn);
   const bmi = calculateBMI(profile);
   const stressScore = calculateStressScore(profile, logs);
-  const readinessScore = calculateReadinessScore(profile, stressScore, logs);
+  const readinessScore = clamp(
+    calculateReadinessScore(profile, stressScore, logs) + checkInReadinessAdjustment(checkIn),
+    0,
+    100
+  );
   const recoveryPotential = calculateRecoveryPotential(profile, stressScore);
   const loadSuitability = getTrainingLoadSuitability(readinessScore, stressScore);
   const lastWeekLogs = logs.filter((log) => daysBetween(log.date, todayKey()) <= 7);
@@ -182,7 +191,8 @@ export const deriveMetrics = (
     bodyCompositionLabel: getBodyCompositionLabel(profile.bodyFatPct),
     totalWeightLiftedWeek: Math.round(sumWeight(lastWeekLogs)),
     totalSetsWeek: lastWeekLogs.reduce((total, log) => total + log.sets.length, 0),
-    consistencyRank: getHabitConsistency(habits)
+    consistencyRank: getHabitConsistency(habits),
+    usesCheckIn: checkIn !== null
   };
 };
 

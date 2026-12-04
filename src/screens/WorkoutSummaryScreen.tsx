@@ -1,7 +1,7 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { GhostButton, KeyStat, MiniStat, PrimaryButton, SectionCard } from "../components/ui";
+import { KeyStat, MiniStat, PrimaryButton, SectionCard } from "../components/ui";
 import { useApp } from "../store/AppContext";
 import { radius, shadows, spacing } from "../theme";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -17,6 +17,11 @@ export const WorkoutSummaryScreen = ({ route, navigation }: Props) => {
   const readiness = metrics?.readinessScore ?? 0;
   const stress = metrics?.stressScore ?? 0;
   const streak = state.dailyStreak.current;
+
+  // Training counts the day toward the daily streak (no extra tap needed).
+  useEffect(() => {
+    checkInDailyStreak();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const coachNote = readiness < 40
     ? "Recovery is the priority now. Protect sleep and keep tomorrow light."
@@ -74,16 +79,10 @@ export const WorkoutSummaryScreen = ({ route, navigation }: Props) => {
 
       {/* ── Actions ───────────────────────────────────────────────────── */}
       <View style={styles.actions}>
-        <PrimaryButton
-          label="Check in daily streak"
-          onPress={() => {
-            checkInDailyStreak();
-          }}
-        />
-        <GhostButton
-          label="Back to dashboard"
-          onPress={() => navigation.popToTop()}
-        />
+        <Text style={styles.streakNote}>
+          Today counts toward your {streak}-day streak.
+        </Text>
+        <PrimaryButton label="Back to dashboard" onPress={() => navigation.popToTop()} />
       </View>
     </ScrollView>
   );
@@ -91,6 +90,12 @@ export const WorkoutSummaryScreen = ({ route, navigation }: Props) => {
 
 const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
   StyleSheet.create({
+    streakNote: {
+      color: palette.textMuted,
+      fontSize: 14,
+      lineHeight: 20,
+      textAlign: "center",
+    },
     screen: { flex: 1, backgroundColor: palette.background },
     content: {
       paddingHorizontal: spacing.lg,

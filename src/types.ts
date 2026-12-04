@@ -201,6 +201,18 @@ export interface WorkoutPlanOption {
   rationale: string;
 }
 
+/** A quick morning check-in; overrides the profile's usual sleep for that day's readiness. */
+export interface DailyCheckIn {
+  /** Local day key, YYYY-MM-DD. */
+  date: string;
+  sleepHours: number;
+  sleepQuality: 1 | 2 | 3 | 4 | 5;
+  /** 1 = no soreness, 5 = very sore. */
+  soreness: 1 | 2 | 3 | 4 | 5;
+  /** 1 = drained, 5 = great. */
+  energy: 1 | 2 | 3 | 4 | 5;
+}
+
 export interface DerivedMetrics {
   bmi: number;
   bmiLabel: string;
@@ -213,6 +225,8 @@ export interface DerivedMetrics {
   totalWeightLiftedWeek: number;
   totalSetsWeek: number;
   consistencyRank: number;
+  /** True when today's readiness uses a check-in rather than the profile's usual sleep. */
+  usesCheckIn: boolean;
 }
 
 export interface ProgressionAdvice {
@@ -257,6 +271,7 @@ export interface AppState {
   completedChallengeIds: string[];
   activePlanId: string | null;
   dailyStreak: DailyStreakState;
+  checkIns: DailyCheckIn[];
 }
 
 
