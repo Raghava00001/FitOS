@@ -16,6 +16,7 @@ import {
   getExerciseLogs,
   recommendProgression,
 } from "../engine/fitness";
+import { toLocalDayKey } from "../engine/dates";
 import { useExerciseMemory } from "../hooks/useExerciseMemory";
 import { useApp } from "../store/AppContext";
 import { radius, shadows, spacing } from "../theme";
@@ -104,7 +105,7 @@ export const ExerciseDetailScreen = ({ route, navigation }: Props) => {
   const trendPoints = useMemo(() => {
     const byDay = new Map<string, { date: string; weight: number }>();
     memoryHistory.forEach((e) => {
-      byDay.set(e.date.slice(0, 10), { date: e.date.slice(0, 10), weight: e.weight });
+      byDay.set(toLocalDayKey(e.date), { date: toLocalDayKey(e.date), weight: e.weight });
     });
     return [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-5);
   }, [memoryHistory]);

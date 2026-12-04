@@ -141,6 +141,10 @@ export interface Habit {
   completedSlotsToday: string[];
   historyDates?: string[];
   targetEveryHours?: number;
+  /** Local day that `completedSlotsToday` belongs to (partial progress survives re-renders). */
+  completedSlotsDate?: string;
+  /** Streak state before today's full completion, so a slot can be un-ticked cleanly. */
+  streakBeforeToday?: { streak: number; lastCompletedDate: string | null } | null;
 }
 
 export interface FoodItem {

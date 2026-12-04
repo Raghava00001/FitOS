@@ -59,10 +59,10 @@ const parseSlots = (raw: string): string[] | null => {
 type Props = NativeStackScreenProps<ProgressStackParamList, "Habits">;
 
 export const HabitScreen = ({ navigation }: Props) => {
-  const { state, palette, completeHabitSlot, addHabit, drawChallenge } = useApp();
+  const { state, palette, completeHabitSlot, undoHabitSlot, addHabit, drawChallenge } = useApp();
   const styles = useMemo(() => createStyles(palette), [palette]);
 
-  const habits = state.habits.map(normalizeHabitForToday);
+  const habits = state.habits.map((habit) => normalizeHabitForToday(habit));
 
   const totalSlots = habits.reduce((sum, h) => sum + h.timeSlots.length, 0);
   const doneSlots = habits.reduce((sum, h) => sum + h.completedSlotsToday.length, 0);
@@ -188,13 +188,15 @@ export const HabitScreen = ({ navigation }: Props) => {
                 return (
                   <Pressable
                     key={`${habit.id}-${slot}`}
-                    onPress={() => {
-                      if (!done) completeHabitSlot(habit.id, slot);
-                    }}
+                    onPress={() => (done ? undoHabitSlot(habit.id, slot) : completeHabitSlot(habit.id, slot))}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: done }}
+                    accessibilityLabel={`${habit.name} at ${slot}`}
+                    accessibilityHint={done ? "Tap to undo" : "Tap to mark done"}
                     style={({ pressed }) => [
                       styles.slotChip,
                       done ? styles.slotDone : null,
-                      pressed && !done ? styles.slotPressed : null,
+                      pressed ? styles.slotPressed : null,
                     ]}
                   >
                     <Ionicons
@@ -209,6 +211,10 @@ export const HabitScreen = ({ navigation }: Props) => {
                 );
               })}
             </View>
+
+            {habit.completedSlotsToday.length > 0 ? (
+              <Text style={styles.undoHint}>Tap a ticked slot to undo it.</Text>
+            ) : null}
 
             {habit.historyDates && habit.historyDates.length > 0 ? (
               <HabitHeatmap habitName={habit.name} streak={habit.streak} historyDates={habit.historyDates} />
@@ -380,6 +386,10 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       backgroundColor: palette.successSoft,
     },
     habitMeta: { flex: 1 },
+    undoHint: {
+      color: palette.textMuted,
+      fontSize: 12,
+    },
     streakLine: {
       flexDirection: "row",
       alignItems: "center",

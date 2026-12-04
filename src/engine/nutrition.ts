@@ -52,7 +52,9 @@ const mealsByPreference: Record<FoodPreference, string[][]> = {
 };
 
 export const generateDietPlan = (profile: UserProfile, metrics: DerivedMetrics): DietPlan => {
-  const leanMass = profile.weightKg * (1 - profile.bodyFatPct / 100);
+  // Guard against unrealistic onboarding input so the plan never goes negative.
+  const bodyFatPct = Math.min(Math.max(profile.bodyFatPct || 0, 3), 60);
+  const leanMass = profile.weightKg * (1 - bodyFatPct / 100);
   const bmr = 370 + 21.6 * leanMass;
   const activityMultiplier =
     ({ low: 1.35, moderate: 1.5, high: 1.65 }[profile.activityLevel] ?? 1.5) +
@@ -82,7 +84,7 @@ export const generateDietPlan = (profile: UserProfile, metrics: DerivedMetrics):
     }[profile.primaryGoal] ?? 1.9);
   const protein = Math.round(profile.weightKg * proteinMultiplier);
   const fats = Math.round(profile.weightKg * 0.8);
-  const carbs = Math.round((calories - protein * 4 - fats * 9) / 4);
+  const carbs = Math.max(0, Math.round((calories - protein * 4 - fats * 9) / 4));
   const mealFoods = mealsByPreference[profile.foodPreference] ?? mealsByPreference["high-protein"];
   const meals = ["Breakfast", "Lunch", "Snack", "Dinner"].map((title, index) => ({
     title,

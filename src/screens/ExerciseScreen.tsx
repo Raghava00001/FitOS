@@ -8,6 +8,7 @@ import { GhostButton, KeyStat, LabeledInput, MiniStat, OptionChip, PrimaryButton
 import { EXERCISES } from "../data/exercises";
 import { buildJumpCheck, formatShortDate, getExerciseById, getExerciseLogs, recommendProgression } from "../engine/fitness";
 import { getExercisesByMuscle } from "../engine/habits";
+import { daysBetween, localDateKey, toLocalDayKey } from "../engine/dates";
 import { useExerciseMemory } from "../hooks/useExerciseMemory";
 import { useApp } from "../store/AppContext";
 import { radius, shadows, spacing } from "../theme";
@@ -82,20 +83,6 @@ export const ExerciseScreen = ({ navigation }: Props) => {
   const [restTargetSeconds, setRestTargetSeconds] = useState(EXERCISES[0].restSeconds);
   const [restRemainingSeconds, setRestRemainingSeconds] = useState(EXERCISES[0].restSeconds);
 
-  const localDateKey = () => {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = `${now.getMonth() + 1}`.padStart(2, "0");
-    const day = `${now.getDate()}`.padStart(2, "0");
-    return `${year}-${month}-${day}`;
-  };
-
-  const daysBetweenKeys = (fromKey: string, toKey: string) => {
-    const from = new Date(`${fromKey}T00:00:00`);
-    const to = new Date(`${toKey}T00:00:00`);
-    return Math.floor((to.getTime() - from.getTime()) / (1000 * 60 * 60 * 24));
-  };
-
   const exercise = useMemo(() => getExerciseById(selectedExerciseId) ?? EXERCISES[0], [selectedExerciseId]);
   const exerciseLogs = useMemo(() => getExerciseLogs(state.workoutLogs, selectedExerciseId), [state.workoutLogs, selectedExerciseId]);
   const lastLog = exerciseLogs[0];
@@ -113,7 +100,7 @@ export const ExerciseScreen = ({ navigation }: Props) => {
   const sessionLabel = formatDuration(sessionElapsedSeconds);
   const todayKey = localDateKey();
   const lastCheckInDate = state.dailyStreak.lastCheckInDate;
-  const streakGap = lastCheckInDate ? daysBetweenKeys(lastCheckInDate, todayKey) : null;
+  const streakGap = lastCheckInDate ? daysBetween(lastCheckInDate, todayKey) : null;
   const streakMissed = streakGap !== null && streakGap > 1;
   const streakCheckedToday = lastCheckInDate === todayKey;
   const streakHeadline = streakMissed
@@ -219,7 +206,7 @@ export const ExerciseScreen = ({ navigation }: Props) => {
   const trendPoints = useMemo(() => {
     const byDay = new Map<string, { date: string; weight: number }>();
     memoryHistory.forEach((entry) => {
-      byDay.set(entry.date.slice(0, 10), { date: entry.date.slice(0, 10), weight: entry.weight });
+      byDay.set(toLocalDayKey(entry.date), { date: toLocalDayKey(entry.date), weight: entry.weight });
     });
     return [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-5);
   }, [memoryHistory]);
@@ -230,7 +217,7 @@ export const ExerciseScreen = ({ navigation }: Props) => {
     const seen = new Set<string>();
     const ordered = [...memoryHistory].reverse();
     const unique = ordered.filter((entry) => {
-      const signature = `${entry.date.slice(0, 10)}-${entry.weight}-${entry.reps}`;
+      const signature = `${toLocalDayKey(entry.date)}-${entry.weight}-${entry.reps}`;
       if (seen.has(signature)) return false;
       seen.add(signature);
       return true;

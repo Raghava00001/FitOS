@@ -661,7 +661,7 @@ These are not bugs by default, but they are unfinished areas:
 - Food search is live, but the meal-builder UX is still basic
 - No tests yet
 
-Also, run `npm run typecheck` after UI changes and use a development build before trusting camera or reminder behavior.
+Also, run `npm run typecheck` after UI changes, `npm test` after engine changes, and use a development build before trusting camera or reminder behavior.
 
 
 

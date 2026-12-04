@@ -1,5 +1,6 @@
 import { CHALLENGE_POOL } from "../data/mockContent";
 import { EXERCISES } from "../data/exercises";
+import { daysBetween, localDateKey, shiftDayKey, toLocalDayKey, weekStartKey } from "./dates";
 import {
   Challenge,
   DerivedMetrics,
@@ -23,14 +24,15 @@ const clamp = (value: number, min: number, max: number) =>
 const roundToStep = (value: number, step = 2.5) =>
   Math.round(value / step) * step;
 
-const todayKey = () => new Date().toISOString().slice(0, 10);
+const todayKey = () => localDateKey();
 
-const daysBetween = (dateA: string, dateB: string) => {
-  const a = new Date(dateA);
-  const b = new Date(dateB);
-  const diff = Math.abs(a.getTime() - b.getTime());
-  return Math.floor(diff / (1000 * 60 * 60 * 24));
-};
+/** Most recent log date, regardless of the order logs are stored in. */
+const getLatestLogDate = (logs: WorkoutLog[]) =>
+  logs.reduce<string | undefined>(
+    (latest, log) =>
+      !latest || new Date(log.date).getTime() > new Date(latest).getTime() ? log.date : latest,
+    undefined
+  );
 
 export const formatShortDate = (value: string) =>
   new Date(value).toLocaleDateString("en-US", {
@@ -68,24 +70,14 @@ const getRecoveryBonus = (consistency: UserProfile["recoveryConsistency"]) =>
 
 const getConsecutiveTrainingDays = (logs: WorkoutLog[]) => {
   if (!logs.length) return 0;
-  const uniqueDays = [...new Set(logs.map((log) => log.date.slice(0, 10)))].sort().reverse();
+  const trainedDays = new Set(logs.map((log) => toLocalDayKey(log.date)));
+  // A run counts if it ends today, or yesterday (today's session may not have happened yet).
+  let cursor = todayKey();
+  if (!trainedDays.has(cursor)) cursor = shiftDayKey(cursor, -1);
   let streak = 0;
-  let cursor = new Date();
-  cursor.setHours(0, 0, 0, 0);
-  for (const day of uniqueDays) {
-    const expected = cursor.toISOString().slice(0, 10);
-    if (day === expected) {
-      streak += 1;
-      cursor.setDate(cursor.getDate() - 1);
-      continue;
-    }
-    if (streak === 0 && daysBetween(day, expected) === 1) {
-      streak += 1;
-      cursor = new Date(day);
-      cursor.setDate(cursor.getDate() - 1);
-      continue;
-    }
-    break;
+  while (trainedDays.has(cursor)) {
+    streak += 1;
+    cursor = shiftDayKey(cursor, -1);
   }
   return streak;
 };
@@ -101,7 +93,11 @@ const getHabitConsistency = (habits: Habit[]) => {
   if (!habits.length) return 0;
   const maxStreak = Math.max(...habits.map((habit) => habit.streak), 0);
   const completionRate =
-    habits.reduce((acc, habit) => acc + habit.completedSlotsToday.length / habit.timeSlots.length, 0) /
+    habits.reduce(
+      (acc, habit) =>
+        acc + (habit.timeSlots.length > 0 ? habit.completedSlotsToday.length / habit.timeSlots.length : 0),
+      0
+    ) /
     habits.length;
   return clamp(Math.round(maxStreak * 2 + completionRate * 50), 0, 100);
 };
@@ -127,7 +123,7 @@ export const calculateReadinessScore = (
   logs: WorkoutLog[]
 ) => {
   const consecutiveTrainingDays = getConsecutiveTrainingDays(logs);
-  const lastWorkoutDate = logs[0]?.date;
+  const lastWorkoutDate = getLatestLogDate(logs);
   const daysSinceLastWorkout = lastWorkoutDate ? daysBetween(lastWorkoutDate, todayKey()) : 3;
   let score = 78;
   score += clamp((profile.sleepHours - 7) * 8, -18, 12);
@@ -228,11 +224,14 @@ export const needsDeload = (logs: WorkoutLog[]) => {
   if (logs.length < 8) return false;
   const byWeek = new Map<string, number>();
   logs.forEach((log) => {
-    const date = new Date(log.date);
-    const weekKey = `${date.getUTCFullYear()}-${Math.ceil((date.getUTCDate() + 6) / 7)}`;
+    const weekKey = weekStartKey(log.date);
     byWeek.set(weekKey, (byWeek.get(weekKey) ?? 0) + sumWeight([log]));
   });
-  const recentWeeks = [...byWeek.values()].slice(-6);
+  // Week keys are YYYY-MM-DD Mondays, so a string sort is chronological.
+  const recentWeeks = [...byWeek.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, volume]) => volume)
+    .slice(-6);
   if (recentWeeks.length < 4) return false;
   let progressiveWeeks = 0;
   for (let index = 1; index < recentWeeks.length; index += 1) {

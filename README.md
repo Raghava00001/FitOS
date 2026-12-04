@@ -13,6 +13,7 @@ FitOS is an active mobile MVP, not a finished production release.
 Verified locally:
 
 - `npm run typecheck` passes
+- `npm test` passes (engine unit tests for dates, streaks, habit slots, deload; no extra deps)
 - `npx expo-doctor` passes 17/17 checks
 - `npm audit --audit-level=moderate` reports 0 vulnerabilities
 - Android Metro export passes

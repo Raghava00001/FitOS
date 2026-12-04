@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useApp } from "../store/AppContext";
 import { radius, spacing } from "../theme";
 
-import { localDateKey as toDateKey } from "../engine/habits";
+import { localDateKey as toDateKey } from "../engine/dates";
 
 const buildFallbackHistory = (streak: number) => {
   const safeLength = Math.min(Math.max(streak, 0), 45);

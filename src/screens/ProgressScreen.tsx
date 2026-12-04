@@ -13,6 +13,7 @@ import {
   getWorkoutPR,
   normalizeHabitForToday
 } from "../engine/habits";
+import { localDateKey, toLocalDayKey } from "../engine/dates";
 import type { ProgressStackParamList } from "../navigation/types";
 import { useApp } from "../store/AppContext";
 import { radius, shadows, spacing } from "../theme";
@@ -94,12 +95,12 @@ export const ProgressScreen = ({ navigation }: Props) => {
   const [trackedHabitId, setTrackedHabitId] = useState("");
   const [actionNote, setActionNote] = useState("Log a meal or scan a barcode to see live feedback here.");
 
-  const normalizedHabits = state.habits.map(normalizeHabitForToday);
+  const normalizedHabits = state.habits.map((habit) => normalizeHabitForToday(habit));
   const trackedHabit = normalizedHabits.find((habit) => habit.id === trackedHabitId) ?? normalizedHabits[0];
   const weekly = getWeeklySummary(state.workoutLogs);
   const monthly = getMonthlySummary(state.workoutLogs);
-  const todayKey = new Date().toISOString().slice(0, 10);
-  const todayFoods = state.foodLogs.filter((entry) => entry.loggedAt.slice(0, 10) === todayKey);
+  const todayKey = localDateKey();
+  const todayFoods = state.foodLogs.filter((entry) => toLocalDayKey(entry.loggedAt) === todayKey);
   const fallbackTotals = todayFoods.reduce(
     (acc, item) => ({
       calories: acc.calories + item.calories,

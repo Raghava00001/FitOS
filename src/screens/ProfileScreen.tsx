@@ -4,6 +4,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import { BodyAnalysisSheet } from "../components/BodyAnalysisSheet";
 import { GhostButton, KeyStat, LabeledInput, MiniStat, OptionChip, PrimaryButton, ScreenHero, SectionCard } from "../components/ui";
 import { formatShortDate } from "../engine/fitness";
+import { toLocalDayKey } from "../engine/dates";
 import { EXERCISES } from "../data/exercises";
 import { getMonthlySummary, getWeeklySummary } from "../engine/habits";
 import { readExerciseMemory } from "../hooks/useExerciseMemory";
@@ -72,7 +73,7 @@ export const ProfileScreen = () => {
     [...historyRows]
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
       .forEach((log) => {
-        const key = log.date.slice(0, 10);
+        const key = toLocalDayKey(log.date);
         if (!grouped.has(key)) grouped.set(key, []);
         grouped.get(key)!.push(log);
       });

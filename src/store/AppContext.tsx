@@ -9,11 +9,12 @@ import {
   calculateRank,
   getRandomChallenge,
   makeDefaultHabits,
-  localDateKey,
-  nextStreakOnComplete,
+  completeHabitSlotForDay,
   normalizeHabitForToday,
-  restoreHabitStreak
+  restoreHabitStreak,
+  undoHabitSlotForDay
 } from "../engine/habits";
+import { localDateKey, toLocalDayKey } from "../engine/dates";
 import { AppPalette, getThemePalette } from "../theme";
 import {
   AppState,
@@ -63,6 +64,7 @@ type AppContextValue = {
   updateProfile: (updates: Partial<UserProfile>) => void;
   logWorkout: (entry: Omit<WorkoutLog, "id" | "date"> & { date?: string }) => void;
   completeHabitSlot: (habitId: string, slot: string) => void;
+  undoHabitSlot: (habitId: string, slot: string) => void;
   addHabit: (habit: Pick<Habit, "name" | "category" | "timeSlots">) => void;
   logFood: (item: FoodItem) => void;
   choosePlan: (planId: string) => void;
@@ -97,7 +99,7 @@ const normalizeDailyStreak = (streak?: Partial<DailyStreakState> | null): DailyS
 
 const buildDailyTotals = (foodLogs: FoodLogEntry[]) =>
   foodLogs.reduce<Record<string, DailyMacroTotals>>((acc, entry) => {
-    const dateKey = entry.loggedAt.slice(0, 10);
+    const dateKey = toLocalDayKey(entry.loggedAt);
     const current = acc[dateKey] ?? { calories: 0, protein: 0, carbs: 0, fats: 0 };
     acc[dateKey] = {
       calories: current.calories + entry.calories,
@@ -199,7 +201,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
 
   const metrics = useMemo(() => {
     if (!state.profile) return null;
-    return deriveMetrics(state.profile, state.workoutLogs, state.habits.map(normalizeHabitForToday));
+    return deriveMetrics(state.profile, state.workoutLogs, state.habits.map((habit) => normalizeHabitForToday(habit)));
   }, [state.profile, state.workoutLogs, state.habits]);
 
   const dietPlan = useMemo(() => {
@@ -218,7 +220,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   }, [state.profile, metrics]);
 
   const rank = useMemo(
-    () => calculateRank(state.workoutLogs, state.habits.map(normalizeHabitForToday)),
+    () => calculateRank(state.workoutLogs, state.habits.map((habit) => normalizeHabitForToday(habit))),
     [state.workoutLogs, state.habits]
   );
 
@@ -324,34 +326,30 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
 
   const completeHabitSlot: AppContextValue["completeHabitSlot"] = (habitId, slot) => {
     const today = localDateKey();
+    const target = state.habits.find((habit) => habit.id === habitId);
+    if (!target) return;
+    const { habit: updated, streakIncreased } = completeHabitSlotForDay(normalizeHabit(target), slot, today);
+    // Side effects stay outside the state updater so they fire exactly once.
+    if (streakIncreased) void notifyStreakMilestone(updated.streak);
     setState((current) => ({
       ...current,
-      habits: current.habits.map((habit) => {
-        if (habit.id !== habitId) return normalizeHabitForToday(normalizeHabit(habit));
-        const normalized = normalizeHabitForToday(normalizeHabit(habit));
-        if (normalized.completedSlotsToday.includes(slot)) return normalized;
-        const completedSlotsToday = [...normalized.completedSlotsToday, slot];
-        const completedAll = completedSlotsToday.length === normalized.timeSlots.length;
-        const historyDates =
-          completedAll && !normalized.historyDates?.includes(today)
-            ? [...(normalized.historyDates ?? []), today]
-            : normalized.historyDates ?? [];
-        // A skipped day restarts the streak; recovery challenges restore it beforehand.
-        const nextStreak = completedAll ? nextStreakOnComplete(normalized, today) : normalized.streak;
+      habits: current.habits.map((habit) =>
+        habit.id === habitId
+          ? completeHabitSlotForDay(normalizeHabit(habit), slot, today).habit
+          : normalizeHabitForToday(normalizeHabit(habit), today)
+      ),
+    }));
+  };
 
-        // Fire milestone notification when streak hits a milestone
-        if (completedAll && nextStreak !== normalized.streak) {
-          void notifyStreakMilestone(nextStreak);
-        }
-
-        return {
-          ...normalized,
-          completedSlotsToday,
-          historyDates,
-          streak: nextStreak,
-          lastCompletedDate: completedAll ? today : normalized.lastCompletedDate,
-        };
-      }),
+  const undoHabitSlot: AppContextValue["undoHabitSlot"] = (habitId, slot) => {
+    const today = localDateKey();
+    setState((current) => ({
+      ...current,
+      habits: current.habits.map((habit) =>
+        habit.id === habitId
+          ? undoHabitSlotForDay(normalizeHabit(habit), slot, today)
+          : normalizeHabitForToday(normalizeHabit(habit), today)
+      ),
     }));
   };
 
@@ -374,7 +372,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
 
   const logFood: AppContextValue["logFood"] = (item) => {
     const loggedAt = new Date().toISOString();
-    const dateKey = loggedAt.slice(0, 10);
+    const dateKey = toLocalDayKey(loggedAt);
     setState((current) => {
       const existing = current.dailyTotals[dateKey] ?? { calories: 0, protein: 0, carbs: 0, fats: 0 };
       return {
@@ -422,14 +420,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
         activeChallenge: null,
         completedChallengeIds: [...current.completedChallengeIds, activeChallenge.id],
         habits: current.habits.map((habit) => {
-          const normalized = normalizeHabitForToday(normalizeHabit(habit));
-          const restored = restoreHabitStreak(normalized);
-          return restored.historyDates?.includes(today)
-            ? restored
-            : {
-                ...restored,
-                historyDates: [...(restored.historyDates ?? []), today]
-              };
+          return restoreHabitStreak(normalizeHabit(habit), today);
         })
       };
     });
@@ -449,6 +440,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     updateProfile,
     logWorkout,
     completeHabitSlot,
+    undoHabitSlot,
     addHabit,
     logFood,
     choosePlan,

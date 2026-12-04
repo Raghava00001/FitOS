@@ -11,23 +11,11 @@ import {
   WorkoutLog
 } from "../types";
 
-/** YYYY-MM-DD in the device's local timezone (habit days roll over at local midnight, not UTC). */
-export const localDateKey = (date = new Date()) => {
-  const year = date.getFullYear();
-  const month = `${date.getMonth() + 1}`.padStart(2, "0");
-  const day = `${date.getDate()}`.padStart(2, "0");
-  return `${year}-${month}-${day}`;
-};
+import { daysBetween, localDateKey } from "./dates";
+
+export { daysBetween, localDateKey };
 
 const todayKey = () => localDateKey();
-
-/** Whole calendar days between two local date keys (absolute). */
-export const daysBetween = (dateA: string, dateB: string) => {
-  const a = new Date(`${dateA.slice(0, 10)}T00:00:00`);
-  const b = new Date(`${dateB.slice(0, 10)}T00:00:00`);
-  const diff = Math.abs(a.getTime() - b.getTime());
-  return Math.round(diff / (1000 * 60 * 60 * 24));
-};
 
 const sumWeight = (logs: WorkoutLog[]) =>
   logs.reduce(
@@ -54,14 +42,17 @@ export const calculateRank = (logs: WorkoutLog[], habits: Habit[]): RankTitle =>
   return "Rookie";
 };
 
+/** Heaviest set ever logged (more reps wins a tie), e.g. "Bench: 80 kg x 5". */
 export const getWorkoutPR = (logs: WorkoutLog[]) => {
-  const best = [...logs].sort(
-    (a, b) =>
-      Math.max(...b.sets.map((set) => set.weightKg)) - Math.max(...a.sets.map((set) => set.weightKg))
-  )[0];
-  if (!best) return null;
-  const topSet = [...best.sets].sort((a, b) => b.weightKg * b.reps - a.weightKg * a.reps)[0];
-  return `${best.exerciseName}: ${topSet.weightKg} kg x ${topSet.reps}`;
+  let best: { exerciseName: string; weightKg: number; reps: number } | null = null;
+  for (const log of logs) {
+    for (const set of log.sets) {
+      if (!best || set.weightKg > best.weightKg || (set.weightKg === best.weightKg && set.reps > best.reps)) {
+        best = { exerciseName: log.exerciseName, weightKg: set.weightKg, reps: set.reps };
+      }
+    }
+  }
+  return best ? `${best.exerciseName}: ${best.weightKg} kg x ${best.reps}` : null;
 };
 
 export const generateProgressBotMessage = (
@@ -154,12 +145,15 @@ export const makeDefaultHabits = (_profile: UserProfile): Habit[] => {
   return habits;
 };
 
-export const normalizeHabitForToday = (habit: Habit): Habit => {
-  const today = todayKey();
-  if (habit.lastCompletedDate === today) return habit;
+export const normalizeHabitForToday = (habit: Habit, today = todayKey()): Habit => {
+  // Older saves have no completedSlotsDate; fall back to the last full completion.
+  const slotsDay = habit.completedSlotsDate ?? habit.lastCompletedDate;
+  if (slotsDay === today) return habit;
   return {
     ...habit,
-    completedSlotsToday: []
+    completedSlotsToday: [],
+    completedSlotsDate: today,
+    streakBeforeToday: null
   };
 };
 
@@ -188,11 +182,76 @@ export const getAtRiskHabits = (habits: Habit[], today = todayKey()) =>
       !getBrokenHabits([habit], today).length
   );
 
-export const restoreHabitStreak = (habit: Habit): Habit => {
-  const today = todayKey();
+/** Ticks one slot for today. Returns the updated habit and whether the streak grew. */
+export const completeHabitSlotForDay = (habit: Habit, slot: string, today = todayKey()) => {
+  const normalized = normalizeHabitForToday(habit, today);
+  if (!normalized.timeSlots.includes(slot) || normalized.completedSlotsToday.includes(slot)) {
+    return { habit: normalized, streakIncreased: false };
+  }
+  const completedSlotsToday = [...normalized.completedSlotsToday, slot];
+  const completedAll = normalized.timeSlots.every((item) => completedSlotsToday.includes(item));
+  if (!completedAll) {
+    return { habit: { ...normalized, completedSlotsToday, completedSlotsDate: today }, streakIncreased: false };
+  }
+  const streak = nextStreakOnComplete(normalized, today);
+  const historyDates = normalized.historyDates ?? [];
   return {
-    ...habit,
+    habit: {
+      ...normalized,
+      completedSlotsToday,
+      completedSlotsDate: today,
+      streak,
+      lastCompletedDate: today,
+      historyDates: historyDates.includes(today) ? historyDates : [...historyDates, today],
+      streakBeforeToday:
+        normalized.lastCompletedDate === today
+          ? normalized.streakBeforeToday ?? null
+          : { streak: normalized.streak, lastCompletedDate: normalized.lastCompletedDate }
+    },
+    streakIncreased: streak > normalized.streak
+  };
+};
+
+/** Un-ticks one slot for today, rolling back today's streak credit if the habit was fully done. */
+export const undoHabitSlotForDay = (habit: Habit, slot: string, today = todayKey()): Habit => {
+  const normalized = normalizeHabitForToday(habit, today);
+  if (!normalized.completedSlotsToday.includes(slot)) return normalized;
+  const completedSlotsToday = normalized.completedSlotsToday.filter((item) => item !== slot);
+  if (normalized.lastCompletedDate !== today) {
+    return { ...normalized, completedSlotsToday, completedSlotsDate: today };
+  }
+  const previous = normalized.streakBeforeToday ?? {
+    streak: Math.max(0, normalized.streak - 1),
+    lastCompletedDate: null
+  };
+  return {
+    ...normalized,
+    completedSlotsToday,
+    completedSlotsDate: today,
+    streak: previous.streak,
+    lastCompletedDate: previous.lastCompletedDate,
+    historyDates: (normalized.historyDates ?? []).filter((day) => day !== today),
+    streakBeforeToday: null
+  };
+};
+
+/**
+ * Recovery challenge reward: marks every slot done today and treats the missed
+ * gap as covered, so the streak continues instead of restarting.
+ */
+export const restoreHabitStreak = (habit: Habit, today = todayKey()): Habit => {
+  const normalized = normalizeHabitForToday(habit, today);
+  if (normalized.lastCompletedDate === today) {
+    return { ...normalized, completedSlotsToday: normalized.timeSlots };
+  }
+  const historyDates = normalized.historyDates ?? [];
+  return {
+    ...normalized,
+    streak: normalized.streak + 1,
     lastCompletedDate: today,
-    completedSlotsToday: habit.timeSlots
+    completedSlotsToday: normalized.timeSlots,
+    completedSlotsDate: today,
+    historyDates: historyDates.includes(today) ? historyDates : [...historyDates, today],
+    streakBeforeToday: { streak: normalized.streak, lastCompletedDate: normalized.lastCompletedDate }
   };
 };
