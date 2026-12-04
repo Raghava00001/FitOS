@@ -53,7 +53,7 @@ export const ScreenHero = ({
             style={({ pressed }) => [styles.heroMetric, pressed ? styles.heroMetricPressed : null]}
           >
             <Text
-              style={[styles.heroMetricValue, { color: heroAccent }]}
+              style={[styles.heroMetricValue, metric.length > 4 ? styles.heroMetricValueLong : null, { color: heroAccent }]}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.52}
@@ -379,6 +379,10 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       fontSize: 30,
       lineHeight: 34,
       fontWeight: "900"
+    },
+    heroMetricValueLong: {
+      fontSize: 22,
+      lineHeight: 28
     },
     heroMetricPressed: {
       opacity: 0.75

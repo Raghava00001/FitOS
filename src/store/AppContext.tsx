@@ -16,6 +16,7 @@ import {
 } from "../engine/habits";
 import { localDateKey, toLocalDayKey } from "../engine/dates";
 import {
+  buildDailyTotals,
   CORRUPT_BACKUP_PREFIX,
   initialDailyStreak,
   initialState,
@@ -55,6 +56,8 @@ type AppContextValue = {
   undoHabitSlot: (habitId: string, slot: string) => void;
   addHabit: (habit: Pick<Habit, "name" | "category" | "timeSlots">) => void;
   logFood: (item: FoodItem) => void;
+  /** Removes one food log entry (identified by its loggedAt timestamp). */
+  removeFoodLog: (loggedAt: string) => void;
   choosePlan: (planId: string) => void;
   drawChallenge: () => void;
   completeChallenge: () => void;
@@ -344,6 +347,13 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     });
   };
 
+  const removeFoodLog: AppContextValue["removeFoodLog"] = (loggedAt) => {
+    setState((current) => {
+      const foodLogs = current.foodLogs.filter((entry) => entry.loggedAt !== loggedAt);
+      return { ...current, foodLogs, dailyTotals: buildDailyTotals(foodLogs) };
+    });
+  };
+
   const choosePlan: AppContextValue["choosePlan"] = (planId) => {
     setState((current) => ({ ...current, activePlanId: planId }));
   };
@@ -390,6 +400,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     undoHabitSlot,
     addHabit,
     logFood,
+    removeFoodLog,
     choosePlan,
     drawChallenge,
     completeChallenge,
