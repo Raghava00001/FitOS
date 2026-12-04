@@ -97,7 +97,10 @@ export const SectionCard = ({
   return (
     <View style={styles.card}>
       <View pointerEvents="none" style={[styles.cardTopBlade, accent ? { backgroundColor: accent } : null]} />
-      <View pointerEvents="none" style={[styles.cardSideBlade, accent ? { backgroundColor: `${accent}66` } : null]} />
+      {/* Clipped in its own layer so the angled blade never widens the card (web would scroll it sideways on input focus). */}
+      <View pointerEvents="none" style={styles.cardDecorClip}>
+        <View style={[styles.cardSideBlade, accent ? { backgroundColor: `${accent}66` } : null]} />
+      </View>
       <View style={styles.cardHeader}>
         <View style={styles.cardTitleRow}>
           <View style={[styles.cardAccent, accent ? { backgroundColor: accent } : { backgroundColor: palette.orange }]} />
@@ -433,6 +436,11 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       height: 3,
       backgroundColor: palette.orange,
       opacity: 0.9
+    },
+    cardDecorClip: {
+      ...StyleSheet.absoluteFillObject,
+      overflow: "hidden",
+      borderRadius: radius.lg
     },
     cardSideBlade: {
       position: "absolute",

@@ -1,5 +1,6 @@
 // Pure helpers for the Profile screen, kept free of React so they can be unit tested.
 import { toLocalDayKey } from "../../engine/dates";
+import { firstProfileError, readNumber } from "../../engine/profileInput";
 import type { FitnessGoal, ReminderMode } from "../../types";
 
 export type ProfileMode = "overview" | "body" | "fuel" | "reports" | "history";
@@ -98,32 +99,23 @@ export type ProfileEditResult =
     }
   | { ok: false; error: string };
 
-const readNumber = (raw: string) => {
-  const trimmed = raw.trim().replace(",", ".");
-  return trimmed === "" ? NaN : Number(trimmed);
-};
-
-const inRange = (value: number, min: number, max: number) => Number.isFinite(value) && value >= min && value <= max;
-
-/** Validates the edit-profile form with realistic ranges. Work hours may be 0 (students, rest days, retired). */
 export const parseProfileEdit = (fields: ProfileEditFields): ProfileEditResult => {
-  const weightKg = readNumber(fields.weight);
-  const heightCm = readNumber(fields.height);
-  const sleepHours = readNumber(fields.sleepHours);
-  const workHoursPerDay = readNumber(fields.workHours);
-
-  if (!inRange(weightKg, 25, 350)) return { ok: false, error: "Enter a body weight between 25 and 350 kg." };
-  if (!inRange(heightCm, 100, 250)) return { ok: false, error: "Enter a height between 100 and 250 cm." };
-  if (!inRange(sleepHours, 1, 16)) return { ok: false, error: "Enter sleep between 1 and 16 hours." };
-  if (!inRange(workHoursPerDay, 0, 20)) return { ok: false, error: "Enter work hours between 0 and 20." };
+  const error = firstProfileError({
+    weightKg: fields.weight,
+    heightCm: fields.height,
+    sleepHours: fields.sleepHours,
+    workHoursPerDay: fields.workHours
+  });
+  if (error) return { ok: false, error };
+  const num = (raw: string) => Math.round(readNumber(raw) * 10) / 10;
 
   return {
     ok: true,
     value: {
-      weightKg: Math.round(weightKg * 10) / 10,
-      heightCm: Math.round(heightCm),
-      sleepHours: Math.round(sleepHours * 10) / 10,
-      workHoursPerDay: Math.round(workHoursPerDay * 10) / 10,
+      weightKg: num(fields.weight),
+      heightCm: Math.round(readNumber(fields.height)),
+      sleepHours: num(fields.sleepHours),
+      workHoursPerDay: num(fields.workHours),
       primaryGoal: fields.goal,
       reminderMode: fields.remindersOn ? "notifications" : "off"
     }
