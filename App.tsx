@@ -4,10 +4,13 @@ import { StatusBar, StyleSheet, Text, View } from "react-native";
 import { NavigationContainer, DefaultTheme, DarkTheme, type Theme } from "@react-navigation/native";
 // The react-native SafeAreaView is iOS-only; Android (edge-to-edge since SDK 54) needs this one.
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { ErrorBoundary, installGlobalErrorLogger } from "./src/components/ErrorBoundary";
 import { OnboardingScreen } from "./src/screens/OnboardingScreen";
 import { TabNavigator } from "./src/navigation/TabNavigator";
 import { AppProvider, useApp } from "./src/store/AppContext";
 import { spacing } from "./src/theme";
+
+installGlobalErrorLogger();
 
 // Navigation theme built from the app palette so transitions and backgrounds match the Luxe theme.
 const buildNavTheme = (themeMode: "dark" | "light", palette: ReturnType<typeof useApp>["palette"]): Theme => {
@@ -64,9 +67,11 @@ const Root = () => {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <AppProvider>
-        <Root />
-      </AppProvider>
+      <ErrorBoundary>
+        <AppProvider>
+          <Root />
+        </AppProvider>
+      </ErrorBoundary>
     </SafeAreaProvider>
   );
 }
