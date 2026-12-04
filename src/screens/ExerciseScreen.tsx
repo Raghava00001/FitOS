@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
-import { Linking, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { OptionChip, ScreenHero } from "../components/ui";
 import { EXERCISES } from "../data/exercises";
@@ -8,40 +8,35 @@ import { formatShortDate, getExerciseById, getExerciseLogs, recommendProgression
 import { useExerciseMemory } from "../hooks/useExerciseMemory";
 import type { ExerciseStackParamList } from "../navigation/types";
 import { useApp } from "../store/AppContext";
-import type { LoggedSet } from "../types";
-import {
-  buildTrendPoints,
-  DASHBOARD_MODES,
-  DashboardMode,
-  dedupeMemoryHistory,
-  DraftSet,
-  makeDrafts
-} from "./exercise/helpers";
+import { DASHBOARD_MODES, DashboardMode, dedupeMemoryHistory } from "./exercise/helpers";
+import { ExercisePickerPanel } from "./exercise/ExercisePickerPanel";
 import { PlanPanel } from "./exercise/PlanPanel";
 import { useExerciseStyles } from "./exercise/styles";
 import { TodayPanel } from "./exercise/TodayPanel";
-import { TrainPanel } from "./exercise/TrainPanel";
-import { useWorkoutTimers } from "./exercise/useWorkoutTimers";
 
 type Props = NativeStackScreenProps<ExerciseStackParamList, "ExerciseToday">;
 
 /**
- * Exercise tab shell: owns the selected exercise, its draft sets and the
- * quick-log form, and hands each dashboard mode to its own panel in ./exercise.
+ * Exercise tab shell. Today = quick log for your current lift, Train = pick a
+ * lift (full training happens on ExerciseDetail), Plan = split + ideas.
  */
 export const ExerciseScreen = ({ navigation }: Props) => {
-  const { state, metrics, logWorkout, palette } = useApp();
+  const { state, metrics, palette } = useApp();
   const styles = useExerciseStyles();
   const profile = state.profile;
   const [dashboardMode, setDashboardMode] = useState<DashboardMode>("today");
-  // Picking an exercise opens ExerciseDetail, so this stays on the default lift here.
-  const [selectedExerciseId] = useState(EXERCISES[0].id);
-  const [draftSets, setDraftSets] = useState<DraftSet[]>(makeDrafts(20, 90));
-  const [notes, setNotes] = useState("");
+  // Today's quick log follows the most recently trained lift.
+  const selectedExerciseId = useMemo(() => {
+    const latest = state.workoutLogs.reduce<(typeof state.workoutLogs)[number] | undefined>(
+      (best, log) => (!best || new Date(log.date).getTime() > new Date(best.date).getTime() ? log : best),
+      undefined
+    );
+    return latest && getExerciseById(latest.exerciseId) ? latest.exerciseId : EXERCISES[0].id;
+  }, [state.workoutLogs]);
   const [quickWeight, setQuickWeight] = useState("");
   const [quickReps, setQuickReps] = useState("8");
   const [quickLogged, setQuickLogged] = useState(false);
-  const [actionNote, setActionNote] = useState("Pick an exercise and log a set to build your weight memory.");
+  const [actionNote, setActionNote] = useState<string | null>(null);
 
   const exercise = useMemo(() => getExerciseById(selectedExerciseId) ?? EXERCISES[0], [selectedExerciseId]);
   const exerciseLogs = useMemo(
@@ -49,27 +44,12 @@ export const ExerciseScreen = ({ navigation }: Props) => {
     [state.workoutLogs, selectedExerciseId]
   );
   const lastLog = exerciseLogs[0];
-  const {
-    hydrated: memoryHydrated,
-    history: memoryHistory,
-    lastSet: memoryLastSet,
-    bestSet,
-    logSet,
-    logSets
-  } = useExerciseMemory(exercise.name);
+  const { hydrated: memoryHydrated, history: memoryHistory, lastSet: memoryLastSet, bestSet, logSet } =
+    useExerciseMemory(exercise.name);
   const advice = useMemo(() => {
     if (!profile || !metrics) return null;
     return recommendProgression(profile, metrics, exercise, state.workoutLogs);
   }, [exercise, metrics, profile, state.workoutLogs]);
-
-  const recommendedRestSeconds = Math.max(15, Number(draftSets[0]?.restSeconds) || exercise.restSeconds);
-  const timers = useWorkoutTimers({
-    exerciseId: exercise.id,
-    exerciseName: exercise.name,
-    exerciseRestSeconds: exercise.restSeconds,
-    recommendedRestSeconds,
-    onNote: setActionNote
-  });
 
   // Prefill the quick-log form from memory, then the last saved log, then the coach suggestion.
   useEffect(() => {
@@ -88,26 +68,6 @@ export const ExerciseScreen = ({ navigation }: Props) => {
     setQuickReps("8");
   }, [memoryLastSet?.date, lastLog?.id, advice?.recommendedWeightKg, selectedExerciseId]);
 
-  // Same fallback chain for the full-session draft sets.
-  useEffect(() => {
-    if (memoryLastSet) {
-      setDraftSets(makeDrafts(memoryLastSet.weight, exercise.restSeconds, memoryLastSet.reps));
-      return;
-    }
-    if (lastLog) {
-      setDraftSets(
-        lastLog.sets.map((set) => ({
-          reps: `${set.reps}`,
-          weightKg: `${set.weightKg}`,
-          restSeconds: `${set.restSeconds}`
-        }))
-      );
-      return;
-    }
-    setDraftSets(makeDrafts(advice?.recommendedWeightKg ?? 20, exercise.restSeconds));
-  }, [selectedExerciseId, memoryLastSet?.date, lastLog?.id, advice?.recommendedWeightKg, exercise.restSeconds]);
-
-  const trendPoints = useMemo(() => buildTrendPoints(memoryHistory), [memoryHistory]);
   const recentMemorySets = useMemo(
     () =>
       dedupeMemoryHistory(memoryHistory)
@@ -126,10 +86,11 @@ export const ExerciseScreen = ({ navigation }: Props) => {
     : metrics.readinessScore < 40
       ? "Mobility, walking, or technique work will move you forward more than heavy loading today."
       : advice?.summary ?? "Log your first working set so FitOS can start learning this exercise.";
-  const pageTitle = dashboardMode === "train" ? exercise.name : "Exercise";
+  const pageTitle = dashboardMode === "train" ? "Pick a lift" : "Exercise";
   const pageEyebrow =
-    dashboardMode === "train" ? "Exercise detail" : dashboardMode === "plan" ? "Split builder" : "Readiness-first training";
-  const pageNote = dashboardMode === "train" ? actionNote : focusCopy;
+    dashboardMode === "train" ? "Train" : dashboardMode === "plan" ? "Split builder" : "Readiness-first training";
+  // Show feedback from the last action (log, check-in, plan pick) once there is any.
+  const pageNote = actionNote ?? focusCopy;
   const readinessAccent =
     metrics && metrics.readinessScore < 40 ? palette.red : metrics && metrics.readinessScore < 70 ? palette.gold : palette.orange;
 
@@ -150,62 +111,9 @@ export const ExerciseScreen = ({ navigation }: Props) => {
       return;
     }
     await logSet(weight, reps);
-    timers.startSession();
-    timers.startRest(recommendedRestSeconds, false);
     setQuickLogged(true);
     setActionNote(`Logged ${exercise.name}: ${weight} kg x ${reps}. Memory updated for your next session.`);
     setTimeout(() => setQuickLogged(false), 1600);
-  };
-
-  const saveWorkout = async () => {
-    const sets: LoggedSet[] = draftSets.map((set, index) => ({
-      setNumber: index + 1,
-      reps: Number(set.reps) || 0,
-      weightKg: Number(set.weightKg) || 0,
-      restSeconds: Number(set.restSeconds) || exercise.restSeconds,
-      durationSeconds: 40
-    }));
-    if (!sets.some((set) => set.reps > 0 && Number.isFinite(set.weightKg))) {
-      setActionNote("Add at least one valid set before saving the full session.");
-      return;
-    }
-    logWorkout({ exerciseId: exercise.id, exerciseName: exercise.name, sets, notes });
-    await logSets(sets.map((set) => ({ weightKg: set.weightKg, reps: set.reps })));
-    const completedSessionLabel = timers.finishSession();
-    setNotes("");
-    setDashboardMode("today");
-    setActionNote(
-      `Saved ${sets.length} sets for ${exercise.name}.${completedSessionLabel ? ` Session ${completedSessionLabel}.` : ""} Full session and memory history are updated.`
-    );
-  };
-
-  const addAnotherSet = () => {
-    timers.startSession();
-    setDraftSets((current) => [
-      ...current,
-      {
-        reps: quickReps || "8",
-        weightKg: quickWeight || `${advice?.recommendedWeightKg ?? 20}`,
-        restSeconds: `${exercise.restSeconds}`
-      }
-    ]);
-    setActionNote(`Added set ${draftSets.length + 1} for ${exercise.name}.`);
-  };
-
-  const changeDraftSet = (index: number, field: keyof DraftSet, value: string) =>
-    setDraftSets((current) => current.map((item, rowIndex) => (rowIndex === index ? { ...item, [field]: value } : item)));
-
-  const openReference = async () => {
-    try {
-      if (!(await Linking.canOpenURL(exercise.youtubeUrl))) {
-        setActionNote("This device could not open the YouTube reference link.");
-        return;
-      }
-      await Linking.openURL(exercise.youtubeUrl);
-      setActionNote(`Opened the YouTube reference for ${exercise.name}.`);
-    } catch {
-      setActionNote("The reference link could not be opened right now.");
-    }
   };
 
   return (
@@ -251,6 +159,8 @@ export const ExerciseScreen = ({ navigation }: Props) => {
 
       {dashboardMode === "today" ? (
         <TodayPanel
+          exerciseName={exercise.name}
+          onOpenExercise={() => selectExercise(exercise.id)}
           quickLog={{
             memoryHydrated,
             bestSet,
@@ -269,26 +179,7 @@ export const ExerciseScreen = ({ navigation }: Props) => {
         />
       ) : null}
 
-      {dashboardMode === "train" ? (
-        <TrainPanel
-          exercise={exercise}
-          advice={advice}
-          trendPoints={trendPoints}
-          onSelectExercise={selectExercise}
-          onOpenReference={() => void openReference()}
-          session={{
-            exerciseName: exercise.name,
-            draftSets,
-            onChangeSet: changeDraftSet,
-            recommendedRestSeconds,
-            timers,
-            onAddSet: addAnotherSet,
-            notes,
-            onNotesChange: setNotes,
-            onSave: () => void saveWorkout()
-          }}
-        />
-      ) : null}
+      {dashboardMode === "train" ? <ExercisePickerPanel onOpenExercise={selectExercise} /> : null}
 
       {dashboardMode === "plan" ? <PlanPanel onNote={setActionNote} /> : null}
     </ScrollView>

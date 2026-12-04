@@ -27,15 +27,17 @@ type QuickLogProps = {
 };
 
 type Props = {
+  exerciseName: string;
+  onOpenExercise: () => void;
   quickLog: QuickLogProps;
   advice: ProgressionAdvice | null;
   onNote: (note: string) => void;
   onOpenReadiness: () => void;
 };
 
-export const TodayPanel = ({ quickLog, advice, onNote, onOpenReadiness }: Props) => (
+export const TodayPanel = ({ exerciseName, onOpenExercise, quickLog, advice, onNote, onOpenReadiness }: Props) => (
   <>
-    <CoreLoopCard {...quickLog} />
+    <CoreLoopCard {...quickLog} exerciseName={exerciseName} onOpenExercise={onOpenExercise} />
     <DailyStreakCard onNote={onNote} />
     <CoachGuardrailsCard advice={advice} />
     <GhostButton label="Open readiness breakdown" onPress={onOpenReadiness} />
@@ -52,13 +54,15 @@ const CoreLoopCard = ({
   onWeightChange,
   onRepsChange,
   justLogged,
-  onLog
-}: QuickLogProps) => {
+  onLog,
+  exerciseName,
+  onOpenExercise
+}: QuickLogProps & { exerciseName: string; onOpenExercise: () => void }) => {
   const { palette } = useApp();
   const styles = useExerciseStyles();
   return (
     <SectionCard
-      title="Core loop"
+      title={`Core loop - ${exerciseName}`}
       subtitle="Log the set you used today so the next session opens with the right memory."
       accent={palette.teal}
     >
@@ -89,6 +93,7 @@ const CoreLoopCard = ({
       ) : (
         <Text style={styles.copy}>Once you log a set here, FitOS will start showing the real last set and PR for this exercise.</Text>
       )}
+      <GhostButton label={`Open ${exerciseName} detail`} onPress={onOpenExercise} />
     </SectionCard>
   );
 };

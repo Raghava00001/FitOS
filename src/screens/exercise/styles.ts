@@ -20,18 +20,6 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       gap: spacing.sm,
       flexWrap: "wrap"
     },
-    dashboardGrid: {
-      flexDirection: "row",
-      gap: spacing.sm
-    },
-    dashboardCard: {
-      flex: 1,
-      backgroundColor: palette.panelAlt,
-      borderRadius: radius.lg,
-      padding: spacing.md,
-      gap: 8,
-      ...shadows.card
-    },
     dashboardLabel: {
       color: palette.textMuted,
       fontSize: 13,
@@ -49,23 +37,6 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       flexDirection: "row",
       flexWrap: "wrap",
       gap: spacing.sm
-    },
-    pageHeader: {
-      paddingTop: spacing.sm,
-      paddingBottom: spacing.sm,
-      gap: 8
-    },
-    pageEyebrow: {
-      color: palette.textMuted,
-      fontSize: 12,
-      fontWeight: "800",
-      textTransform: "uppercase",
-      letterSpacing: 2.2
-    },
-    pageTitle: {
-      color: palette.text,
-      fontSize: 34,
-      fontWeight: "800"
     },
     pageMetaRow: {
       flexDirection: "row",
@@ -115,18 +86,6 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
     },
     pageMetaValueAccent: {
       color: palette.orange
-    },
-    pageNote: {
-      color: palette.textMuted,
-      fontSize: 15,
-      lineHeight: 24
-    },
-    streakCard: {
-      backgroundColor: palette.panelAlt,
-      borderRadius: radius.lg,
-      padding: spacing.lg,
-      gap: spacing.md,
-      ...shadows.card
     },
     streakRow: {
       flexDirection: "row",
@@ -185,49 +144,6 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
     streakPillBroken: {
       backgroundColor: palette.panelMuted
     },
-    statusCard: {
-      backgroundColor: palette.panelAlt,
-      borderRadius: radius.lg,
-      padding: spacing.md,
-      gap: 6,
-      ...shadows.card
-    },
-    statusLabel: {
-      color: palette.textMuted,
-      fontSize: 13,
-      fontWeight: "700",
-      textTransform: "uppercase",
-      letterSpacing: 2
-    },
-    statusText: {
-      color: palette.text,
-      lineHeight: 24,
-      fontWeight: "600",
-      fontSize: 15
-    },
-    chartCard: {
-      backgroundColor: palette.panelAlt,
-      borderRadius: radius.lg,
-      padding: spacing.md,
-      gap: 8,
-      ...shadows.card
-    },
-    chartTitle: {
-      color: palette.textMuted,
-      fontSize: 13,
-      fontWeight: "700",
-      textTransform: "uppercase",
-      letterSpacing: 2
-    },
-    chartSubtitle: {
-      color: palette.text,
-      fontSize: 15,
-      lineHeight: 24
-    },
-    chartCanvas: {
-      borderRadius: radius.md,
-      marginLeft: -12
-    },
     memoryLabel: {
       color: palette.textMuted,
       fontSize: 13,
@@ -257,13 +173,6 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
     recentWrap: {
       gap: spacing.sm
     },
-    adviceCard: {
-      backgroundColor: palette.panelAlt,
-      borderRadius: radius.lg,
-      padding: spacing.md,
-      gap: 6,
-      ...shadows.card
-    },
     recentRow: {
       flexDirection: "row",
       justifyContent: "space-between",
@@ -285,46 +194,8 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       flexWrap: "wrap",
       gap: spacing.sm
     },
-    exerciseHeader: {
-      gap: spacing.md
-    },
-    exerciseMeta: {
-      gap: 6
-    },
-    exerciseTitle: {
-      color: palette.text,
-      fontWeight: "800",
-      fontSize: 26
-    },
     exerciseText: {
       color: palette.textMuted,
-      lineHeight: 20
-    },
-    recommendCard: {
-      backgroundColor: palette.panelAlt,
-      borderRadius: radius.lg,
-      padding: spacing.md,
-      gap: 6,
-      ...shadows.card
-    },
-    recommendLabel: {
-      color: palette.textMuted,
-      fontSize: 13,
-      fontWeight: "700",
-      textTransform: "uppercase",
-      letterSpacing: 2
-    },
-    recommendValue: {
-      color: palette.orange,
-      fontSize: 48,
-      lineHeight: 52,
-      fontWeight: "800"
-    },
-    instructions: {
-      gap: 8
-    },
-    instructionText: {
-      color: palette.text,
       lineHeight: 20
     },
     setTable: {
@@ -444,6 +315,15 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       padding: spacing.md,
       gap: 6,
       ...shadows.card
+    },
+    pickerRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: spacing.sm
+    },
+    pickerBody: {
+      flex: 1,
+      gap: 4
     },
     timelineRow: {
       flexDirection: "row",
