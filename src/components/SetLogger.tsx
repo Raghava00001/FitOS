@@ -33,7 +33,7 @@ export function SetLogger({ exerciseName }: { exerciseName: string }) {
     };
   }, []);
 
-  const handleLog = async () => {
+  const handleLog = () => {
     const nextWeight = Number(weight.trim());
     const nextReps = Number(reps.trim());
 
@@ -43,7 +43,8 @@ export function SetLogger({ exerciseName }: { exerciseName: string }) {
     }
 
     setError("");
-    await logSet(nextWeight, nextReps);
+    // Logging only updates app state, so confirm immediately in the same update.
+    void logSet(nextWeight, nextReps);
     setLogged(true);
 
     if (timeoutRef.current) {
@@ -65,11 +66,11 @@ export function SetLogger({ exerciseName }: { exerciseName: string }) {
       {!hydrated ? <Text style={styles.helper}>Loading set memory...</Text> : null}
 
       {hydrated && history.length > 0 && lastSet ? (
-        <Text style={styles.helper}>Last session: {lastSet.weight} kg × {lastSet.reps} reps</Text>
+        <Text style={styles.helper}>Last session: {lastSet.weight} kg Ã— {lastSet.reps} reps</Text>
       ) : null}
 
       {hydrated && bestSet ? (
-        <Text style={styles.prText}>PR: {bestSet.weight} kg × {bestSet.reps} reps</Text>
+        <Text style={styles.prText}>PR: {bestSet.weight} kg Ã— {bestSet.reps} reps</Text>
       ) : null}
 
       <View style={styles.inputRow}>
@@ -100,7 +101,7 @@ export function SetLogger({ exerciseName }: { exerciseName: string }) {
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       <Pressable
-        onPress={() => void handleLog()}
+        onPress={handleLog}
         style={({ pressed }) => [
           styles.button,
           logged ? styles.buttonLogged : null,

@@ -14,3 +14,4 @@ setup_web.js
 start-expo-lan.cmd
 start-expo-tunnel-https.cmd
 .expo-export-check-ios/
+dist-ci/
