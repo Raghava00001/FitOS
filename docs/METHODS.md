@@ -94,7 +94,7 @@ rep range, then add load and go back to the bottom of the range.
   - dumbbells under 10 kg move in 1 kg steps;
   - dumbbells from 10 to 30 kg move in 2 kg steps;
   - barbells move in 2.5 kg steps.
-- **Small loads add reps first.** If the smallest step would be a jump of more than 10% (for
+- **Small loads add reps first.** If the smallest step would be a jump of more than 12.5% (for
   example 5 kg to 6 kg on a lateral raise, a 20% jump), FitOS asks for more reps first.
 - **Reps in reserve (RIR).** You can record how many more clean reps you had left on a set. A set at
   or near failure (0-1 RIR) is repeated, not loaded up. RIR-based effort ratings are described in

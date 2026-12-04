@@ -22,7 +22,7 @@ test("empty or missing saves produce a valid hydrated state", () => {
 test("wrong field types do not throw (they used to wipe the save)", () => {
   const state = normalizeHydratedState(
     {
-      profile: { name: "Ravi" },
+      profile: { name: "Ravi", weightKg: 72, heightCm: 173 },
       habits: { not: "an array" },
       workoutLogs: "nope",
       foodLogs: [null, 5, food(NOW, 300)],
@@ -83,4 +83,36 @@ test("parseStoredJson reports unreadable saves instead of throwing", () => {
   assert.deepEqual(parseStoredJson(null), { ok: true, value: null });
   assert.deepEqual(parseStoredJson('{"a":1}'), { ok: true, value: { a: 1 } });
   assert.deepEqual(parseStoredJson('{"a":'), { ok: false, raw: '{"a":' });
+});
+
+test("a restored profile with junk numbers is cleaned before any formula uses it", () => {
+  const state = normalizeHydratedState({
+    profile: {
+      name: "",
+      weightKg: 72,
+      heightCm: 173,
+      bodyFatPct: "lots",
+      sleepHours: 40,
+      sleepQuality: 9,
+      ageYears: "old",
+      sex: "robot",
+      lifestyleStress: "extreme",
+      injuries: "knee",
+      supplementNames: null
+    }
+  });
+  const profile = state.profile!;
+  assert.equal(profile.name, "Athlete");
+  assert.equal(profile.bodyFatPct, 20);
+  assert.equal(profile.sleepHours, 16);
+  assert.equal(profile.sleepQuality, 5);
+  assert.equal(profile.ageYears, undefined);
+  assert.equal(profile.sex, undefined);
+  assert.equal(profile.lifestyleStress, "moderate");
+  assert.deepEqual(profile.injuries, []);
+  assert.deepEqual(profile.supplementNames, []);
+});
+
+test("a profile without a body size is treated as not onboarded", () => {
+  assert.equal(normalizeHydratedState({ profile: { name: "Ravi" } }).profile, null);
 });

@@ -65,3 +65,14 @@ test("with a check-in, sleep uses last night and a 'How you feel' factor appears
   assert.equal(byLabel["How you feel"].tone, "caution");
   assert.match(byLabel["How you feel"].note, /sore/);
 });
+
+test("a standard 40-hour week is not shown as a red flag", () => {
+  const factors = buildReadinessFactors(
+    { ...profile, workHoursPerDay: 8, workDaysPerWeek: 5 },
+    { stressScore: 20, recoveryPotential: 70, totalSetsWeek: 1, totalWeightLiftedWeek: 270 }
+  );
+  const work = factors.find((factor) => factor.label === "Work load")!;
+  assert.equal(work.value, 50);
+  assert.equal(work.tone, "good");
+  assert.match(factors.find((factor) => factor.label === "Training this week")!.note, /^1 set and/);
+});

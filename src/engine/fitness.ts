@@ -339,8 +339,11 @@ export const progressionIncrement = (loadKg: number, category: ExerciseDefinitio
   return Math.max(step, roundToStep(loadKg * pct, step));
 };
 
-/** Above this share, the next loadable step is too big a jump; add reps instead. */
-const MAX_JUMP_SHARE = 0.1;
+/**
+ * Above this share, the next loadable step is too big a jump; add reps instead. 12.5% still lets a
+ * 20 kg bar go to 22.5 kg, but stops a 5 kg dumbbell jumping to 6 kg (20%).
+ */
+export const MAX_JUMP_SHARE = 0.125;
 
 const getStarterRecommendation = (profile: UserProfile, exercise: ExerciseDefinition) => {
   // A deliberately light opener: the first session finds the working weight by feel (RIR 2-3).
@@ -371,7 +374,7 @@ export const recommendProgression = (
       targetReps: rangeText,
       action: "hold",
       summary: loaded
-        ? `Start ${exercise.name} light, around ${starter} kg, and find a weight you can lift for ${range.high} reps with 2-3 left in reserve.`
+        ? `Start ${exercise.name} light, around ${starter} kg, and find a weight you can lift for ${rangeText} reps with 2-3 left in reserve.`
         : `Use today's ${exercise.name} session to set a baseline.`,
       reasoning: [
         "No earlier log, so the opener is deliberately light; adjust it by feel on your first sets.",

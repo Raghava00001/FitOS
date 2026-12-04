@@ -48,13 +48,15 @@ export const FuelPanel = () => {
           <View style={styles.metricRow}>
             <MiniStat label="Calories" value={`${dietPlan.calories}`} />
             <MiniStat label="Protein" value={`${dietPlan.protein} g`} />
+          </View>
+          <View style={styles.metricRow}>
             <MiniStat label="Carbs" value={`${dietPlan.carbs} g`} />
             <MiniStat label="Fat" value={`${dietPlan.fats} g`} />
           </View>
           <View style={styles.panel}>
             <Text style={styles.cardTitle}>How these numbers are worked out</Text>
             <Text style={styles.copy}>
-              Resting {dietPlan.bmr} kcal - maintenance {dietPlan.maintenanceCalories} kcal - target {dietPlan.calories} kcal
+              Resting {dietPlan.bmr} kcal, maintenance {dietPlan.maintenanceCalories} kcal, target {dietPlan.calories} kcal.
             </Text>
             {dietPlan.basis.map((line) => (
               <Text key={line} style={styles.copy}>

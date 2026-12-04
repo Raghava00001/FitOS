@@ -4,6 +4,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { OptionChip, ScreenHero } from "../components/ui";
 import { EXERCISES } from "../data/exercises";
 import { getExerciseById, getExerciseLogs, recommendProgression } from "../engine/fitness";
+import { parseSetInput } from "../engine/workoutLog";
 import { useExerciseMemory } from "../hooks/useExerciseMemory";
 import type { ExerciseStackParamList } from "../navigation/types";
 import { useApp } from "../store/AppContext";
@@ -35,6 +36,7 @@ export const ExerciseScreen = ({ navigation }: Props) => {
   const [quickWeight, setQuickWeight] = useState("");
   const [quickReps, setQuickReps] = useState("8");
   const [quickLogged, setQuickLogged] = useState(false);
+  const [quickRir, setQuickRir] = useState<number | undefined>(undefined);
   const [actionNote, setActionNote] = useState<string | null>(null);
 
   const exercise = useMemo(() => getExerciseById(selectedExerciseId) ?? EXERCISES[0], [selectedExerciseId]);
@@ -97,19 +99,14 @@ export const ExerciseScreen = ({ navigation }: Props) => {
   const selectExercise = (exerciseId: string) => navigation.push("ExerciseDetail", { exerciseId });
 
   const handleQuickLog = async () => {
-    const trimmedWeight = quickWeight.trim();
-    const trimmedReps = quickReps.trim();
-    if (!trimmedWeight || !trimmedReps) {
-      setActionNote("Enter both weight and reps before logging a set.");
+    const parsed = parseSetInput(quickWeight, quickReps);
+    if (!parsed.ok) {
+      setActionNote(parsed.error);
       return;
     }
-    const weight = Number(trimmedWeight);
-    const reps = Number(trimmedReps);
-    if (!Number.isFinite(weight) || !Number.isFinite(reps) || reps <= 0) {
-      setActionNote("Use numeric values for weight and reps so FitOS can store the set correctly.");
-      return;
-    }
-    await logSet(weight, reps);
+    const { weightKg: weight, reps } = parsed;
+    await logSet(weight, reps, quickRir);
+    setQuickRir(undefined);
     setQuickLogged(true);
     setActionNote(`Logged ${exercise.name}: ${weight} kg x ${reps}. Memory updated for your next session.`);
     setTimeout(() => setQuickLogged(false), 1600);
@@ -154,6 +151,8 @@ export const ExerciseScreen = ({ navigation }: Props) => {
             reps: quickReps,
             onWeightChange: setQuickWeight,
             onRepsChange: setQuickReps,
+            rir: quickRir,
+            onRirChange: setQuickRir,
             justLogged: quickLogged,
             onLog: () => void handleQuickLog()
           }}

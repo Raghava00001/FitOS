@@ -1,16 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { parseSetInput } from "../engine/workoutLog";
 import { useExerciseMemory } from "../hooks/useExerciseMemory";
 import { useApp } from "../store/AppContext";
+import { RirPicker } from "./RirPicker";
 import { radius, shadows, spacing } from "../theme";
-
-const RIR_OPTIONS = [
-  { label: "0", value: 0 },
-  { label: "1", value: 1 },
-  { label: "2", value: 2 },
-  { label: "3", value: 3 },
-  { label: "4+", value: 4 }
-];
 
 export function SetLogger({ exerciseName }: { exerciseName: string }) {
   const { palette } = useApp();
@@ -43,17 +37,16 @@ export function SetLogger({ exerciseName }: { exerciseName: string }) {
   }, []);
 
   const handleLog = () => {
-    const nextWeight = Number(weight.trim());
-    const nextReps = Number(reps.trim());
+    const parsed = parseSetInput(weight, reps);
 
-    if (!Number.isFinite(nextWeight) || nextWeight <= 0 || !Number.isFinite(nextReps) || nextReps <= 0) {
-      setError("Enter valid numbers for weight and reps before logging.");
+    if (!parsed.ok) {
+      setError(parsed.error);
       return;
     }
 
     setError("");
     // Logging only updates app state, so confirm immediately in the same update.
-    void logSet(nextWeight, nextReps, rir);
+    void logSet(parsed.weightKg, parsed.reps, rir);
     setRir(undefined);
     setLogged(true);
 
@@ -108,26 +101,7 @@ export function SetLogger({ exerciseName }: { exerciseName: string }) {
         </View>
       </View>
 
-      <View style={styles.rirBlock}>
-        <Text style={styles.label}>REPS LEFT (OPTIONAL)</Text>
-        <View style={styles.rirRow}>
-          {RIR_OPTIONS.map((option) => {
-            const selected = rir === option.value;
-            return (
-              <Pressable
-                key={option.label}
-                onPress={() => setRir(selected ? undefined : option.value)}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                accessibilityLabel={`${option.label} reps left in reserve`}
-                style={[styles.rirChip, selected ? styles.rirChipSelected : null]}
-              >
-                <Text style={[styles.rirText, selected ? styles.rirTextSelected : null]}>{option.label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
+      <RirPicker value={rir} onChange={setRir} />
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
@@ -205,35 +179,6 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       borderColor: palette.line,
       fontSize: 22,
       fontWeight: "700"
-    },
-    rirBlock: {
-      gap: 6
-    },
-    rirRow: {
-      flexDirection: "row",
-      gap: spacing.xs
-    },
-    rirChip: {
-      flex: 1,
-      minHeight: 44,
-      borderRadius: radius.md,
-      borderWidth: 1,
-      borderColor: palette.line,
-      backgroundColor: palette.inputSurface,
-      alignItems: "center",
-      justifyContent: "center"
-    },
-    rirChipSelected: {
-      borderColor: palette.orange,
-      backgroundColor: palette.orange
-    },
-    rirText: {
-      color: palette.text,
-      fontWeight: "700",
-      fontSize: 15
-    },
-    rirTextSelected: {
-      color: palette.buttonTextOnAccent
     },
     errorText: {
       color: palette.orange,

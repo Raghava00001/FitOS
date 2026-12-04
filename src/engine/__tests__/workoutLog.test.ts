@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { WorkoutLog } from "../../types";
-import { appendQuickSet, importLegacyMemory, memoryEntriesFor } from "../workoutLog";
+import { appendQuickSet, importLegacyMemory, memoryEntriesFor, parseSetInput } from "../workoutLog";
 
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).toISOString();
 const bench = { id: "bench-press", name: "Bench Press", restSeconds: 120 };
@@ -83,4 +83,14 @@ test("importing old histories skips sets that saved workouts already recorded", 
 test("importing nothing leaves the logs unchanged", () => {
   const logs = appendQuickSet([], quick(at(3, 18), 60));
   assert.deepEqual(importLegacyMemory(logs, [], () => "x"), logs);
+});
+
+test("typed sets accept commas and bodyweight, and refuse impossible numbers", () => {
+  assert.deepEqual(parseSetInput("62,5", "8"), { ok: true, weightKg: 62.5, reps: 8 });
+  assert.deepEqual(parseSetInput("0", "12"), { ok: true, weightKg: 0, reps: 12 });
+  assert.equal(parseSetInput("-5", "8").ok, false);
+  assert.equal(parseSetInput("60", "8.5").ok, false);
+  assert.equal(parseSetInput("60", "0").ok, false);
+  assert.equal(parseSetInput("", "8").ok, false);
+  assert.equal(parseSetInput("abc", "8").ok, false);
 });

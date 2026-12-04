@@ -184,10 +184,13 @@ export const MetricPill = ({
 
 export const MiniStat = ({
   label,
-  value
+  value,
+  detail
 }: {
   label: string;
   value: string;
+  /** Optional second line, e.g. "x 12 reps" under a weight. */
+  detail?: string;
 }) => {
   const { palette } = useApp();
   const styles = useMemo(() => createStyles(palette), [palette]);
@@ -199,6 +202,7 @@ export const MiniStat = ({
       <Text style={styles.miniValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
         {value}
       </Text>
+      {detail ? <Text style={styles.miniDetail}>{detail}</Text> : null}
     </View>
   );
 };
@@ -572,6 +576,11 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       color: palette.text,
       fontSize: 16,
       fontWeight: "700"
+    },
+    miniDetail: {
+      color: palette.textMuted,
+      fontSize: 12,
+      fontWeight: "600"
     },
     chip: {
       paddingHorizontal: 14,

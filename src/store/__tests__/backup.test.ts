@@ -4,7 +4,7 @@ import { BACKUP_VERSION, buildBackup, parseBackup } from "../backup";
 import { normalizeHydratedState } from "../persistence";
 
 const state = normalizeHydratedState({
-  profile: { name: "Ravi", weightKg: 72 },
+  profile: { name: "Ravi", weightKg: 72, heightCm: 173 },
   workoutLogs: [
     {
       id: "w1",

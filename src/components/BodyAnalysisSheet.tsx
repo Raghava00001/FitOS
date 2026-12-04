@@ -166,7 +166,7 @@ export const BodyAnalysisSheet = ({
               </View>
               <View style={styles.controlRow}>
                 <Text style={styles.controlLabel}>Progression Band</Text>
-                <Text style={styles.controlValue}>{metrics.safeProgressionRangePct}% / block</Text>
+                <Text style={styles.controlValue}>{metrics.safeProgressionRangePct > 0 ? `${metrics.safeProgressionRangePct}% / block` : "Hold loads"}</Text>
               </View>
             </View>
           </View>

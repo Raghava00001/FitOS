@@ -83,6 +83,9 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       flexDirection: "row",
       gap: spacing.sm,
     },
+    gridSpacer: {
+      flex: 1,
+    },
     row: {
       flexDirection: "row",
       gap: spacing.sm,

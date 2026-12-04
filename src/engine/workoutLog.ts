@@ -1,6 +1,7 @@
 // Workout logs are the single source of truth for every set. Per-lift "memory" (last set, best set,
 // trend) is derived from them, and quick-logged sets join that day's session for the lift.
 import { toLocalDayKey } from "./dates";
+import { readNumber } from "./profileInput";
 import type { LoggedSet, WorkoutLog } from "../types";
 
 /** One set as the per-lift views use it. */
@@ -127,4 +128,18 @@ export const importLegacyMemory = (
   });
 
   return [...logs, ...imported].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+};
+
+export const SET_INPUT_ERROR = "Enter a weight from 0 to 1000 kg and a whole number of reps from 1 to 100.";
+
+/** Reads typed weight and reps (a comma works as the decimal mark). 0 kg is allowed for bodyweight work. */
+export const parseSetInput = (
+  rawWeight: string,
+  rawReps: string
+): { ok: true; weightKg: number; reps: number } | { ok: false; error: string } => {
+  const weightKg = readNumber(rawWeight);
+  const reps = readNumber(rawReps);
+  if (!Number.isFinite(weightKg) || weightKg < 0 || weightKg > 1000) return { ok: false, error: SET_INPUT_ERROR };
+  if (!Number.isInteger(reps) || reps < 1 || reps > 100) return { ok: false, error: SET_INPUT_ERROR };
+  return { ok: true, weightKg: Math.round(weightKg * 100) / 100, reps };
 };

@@ -62,6 +62,14 @@ test("a light isolation lift adds reps before a large relative jump", () => {
   assert.match(advice.summary, /20% jump/);
 });
 
+test("a light barbell at the top of its range still moves up one 2.5 kg step", () => {
+  const advice = recommendProgression(profile, metrics(), exercise("lat-pulldown"), [
+    logOf("lat-pulldown", { weightKg: 22.5, reps: 12, rir: 2 })
+  ]);
+  assert.equal(advice.recommendedWeightKg, 25);
+  assert.equal(advice.targetReps, "8-10");
+});
+
 test("a heavy compound lift at the top of its range goes up by a share of the load", () => {
   const advice = recommendProgression(profile, metrics(), exercise("back-squat"), [
     logOf("back-squat", { weightKg: 140, reps: 8, rir: 3 })

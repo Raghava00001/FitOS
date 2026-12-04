@@ -79,36 +79,39 @@ export const BodySizeStep = ({ form, update }: StepProps) => {
   const styles = useOnboardingStyles();
   return (
     <>
-    <View style={styles.grid}>
-      <LabeledInput
-        label="Weight (kg)"
-        value={form.weightKg}
-        onChangeText={(value) => update("weightKg", value)}
-        keyboardType="numeric"
-        placeholder="e.g. 72"
+      <View style={styles.grid}>
+        <LabeledInput
+          label="Weight (kg)"
+          value={form.weightKg}
+          onChangeText={(value) => update("weightKg", value)}
+          keyboardType="numeric"
+          placeholder="e.g. 72"
+        />
+        <LabeledInput
+          label="Height (cm)"
+          value={form.heightCm}
+          onChangeText={(value) => update("heightCm", value)}
+          keyboardType="numeric"
+          placeholder="e.g. 173"
+        />
+      </View>
+      <View style={styles.grid}>
+        <LabeledInput
+          label="Age (years)"
+          value={form.ageYears}
+          onChangeText={(value) => update("ageYears", value)}
+          keyboardType="numeric"
+          placeholder="e.g. 24"
+        />
+        <View style={styles.gridSpacer} />
+      </View>
+      <ChoiceGroup
+        label="Sex (for the calorie equation)"
+        options={SEX_OPTIONS}
+        value={form.sex}
+        onChange={(value) => update("sex", value)}
+        format={(option) => SEX_LABELS[option]}
       />
-      <LabeledInput
-        label="Height (cm)"
-        value={form.heightCm}
-        onChangeText={(value) => update("heightCm", value)}
-        keyboardType="numeric"
-        placeholder="e.g. 173"
-      />
-      <LabeledInput
-        label="Age"
-        value={form.ageYears}
-        onChangeText={(value) => update("ageYears", value)}
-        keyboardType="numeric"
-        placeholder="e.g. 24"
-      />
-    </View>
-    <ChoiceGroup
-      label="Sex (for the calorie equation)"
-      options={SEX_OPTIONS}
-      value={form.sex}
-      onChange={(value) => update("sex", value)}
-      format={(option) => SEX_LABELS[option]}
-    />
     </>
   );
 };

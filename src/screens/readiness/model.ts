@@ -101,7 +101,10 @@ export const buildReadinessFactors = (
   const stress = clamp(Math.round(metrics.stressScore), 0, 100);
   const recovery = clamp(Math.round(metrics.recoveryPotential), 0, 100);
   const weekly = clamp(metrics.totalSetsWeek * 6, 0, 100);
-  const work = clamp(Math.round(profile.workHoursPerDay * 7 + profile.workDaysPerWeek * 4), 0, 100);
+  // Weekly work hours on a 0-80 h scale: a standard 40 h week sits at 50, the same point where
+  // life strain starts adding for long days.
+  const weeklyWorkHours = profile.workHoursPerDay * profile.workDaysPerWeek;
+  const work = clamp(Math.round((weeklyWorkHours / 80) * 100), 0, 100);
 
   return [
     {
@@ -146,17 +149,17 @@ export const buildReadinessFactors = (
       value: weekly,
       hint: "recent training",
       tone: "load",
-      note: `${metrics.totalSetsWeek} sets and ${metrics.totalWeightLiftedWeek} kg in the last 7 days.`
+      note: `${metrics.totalSetsWeek} ${metrics.totalSetsWeek === 1 ? "set" : "sets"} and ${metrics.totalWeightLiftedWeek} kg in the last 7 days.`
     },
     {
       label: "Work load",
       value: work,
       hint: "lower is better",
-      tone: work >= 70 ? "bad" : work >= 40 ? "caution" : "good",
+      tone: work >= 75 ? "bad" : work > 55 ? "caution" : "good",
       note:
         profile.workDaysPerWeek === 0 || profile.workHoursPerDay === 0
           ? "No regular work hours, so work adds little to recovery demands."
-          : `${profile.workDaysPerWeek} work days a week of ${profile.workHoursPerDay}h compete with recovery.`
+          : `About ${Math.round(weeklyWorkHours)} work hours a week (${profile.workDaysPerWeek} days of ${profile.workHoursPerDay}h).`
     }
   ];
 };

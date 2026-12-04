@@ -77,7 +77,7 @@ export const ReadinessScreen = ({ navigation }: Props) => {
             <View style={styles.heroCoachMeta}>
               <View style={styles.heroMiniCard}>
                 <Text style={styles.heroMiniLabel}>Safe jump</Text>
-                <Text style={styles.heroMiniValue}>{progression}%</Text>
+                <Text style={styles.heroMiniValue}>{progression > 0 ? `${progression}%` : "Hold"}</Text>
               </View>
               <View style={styles.heroMiniCard}>
                 <Text style={styles.heroMiniLabel}>Recovery</Text>

@@ -6,6 +6,7 @@ import { GhostButton, LabeledInput, MiniStat, PrimaryButton, SectionCard } from 
 import { localDateKey } from "../../engine/dates";
 import { buildJumpCheck, formatShortDate, formatTarget } from "../../engine/fitness";
 import type { ExerciseMemoryEntry } from "../../hooks/useExerciseMemory";
+import { RirPicker } from "../../components/RirPicker";
 import { useApp } from "../../store/AppContext";
 import type { ProgressionAdvice } from "../../types";
 import { getDailyStreakView } from "./helpers";
@@ -23,6 +24,8 @@ type QuickLogProps = {
   reps: string;
   onWeightChange: (value: string) => void;
   onRepsChange: (value: string) => void;
+  rir: number | undefined;
+  onRirChange: (value: number | undefined) => void;
   justLogged: boolean;
   onLog: () => void;
 };
@@ -55,6 +58,8 @@ const CoreLoopCard = ({
   reps,
   onWeightChange,
   onRepsChange,
+  rir,
+  onRirChange,
   justLogged,
   onLog,
   exerciseName,
@@ -70,13 +75,14 @@ const CoreLoopCard = ({
     >
       <View style={styles.metricRow}>
         <MiniStat label="Days logged" value={memoryHydrated ? `${daysLogged}` : "..."} />
-        <MiniStat label="PR" value={bestSet ? `${bestSet.weight} kg x ${bestSet.reps}` : "Not yet"} />
-        <MiniStat label="Last set" value={lastSet ? `${lastSet.weight} kg x ${lastSet.reps}` : "None"} />
+        <MiniStat label="PR" value={bestSet ? `${bestSet.weight} kg` : "Not yet"} detail={bestSet ? `x ${bestSet.reps} reps` : undefined} />
+        <MiniStat label="Last set" value={lastSet ? `${lastSet.weight} kg` : "None"} detail={lastSet ? `x ${lastSet.reps} reps` : undefined} />
       </View>
       <View style={styles.quickGrid}>
         <LabeledInput label="Weight (kg)" value={weight} onChangeText={onWeightChange} keyboardType="numeric" />
         <LabeledInput label="Reps" value={reps} onChangeText={onRepsChange} keyboardType="numeric" />
       </View>
+      <RirPicker value={rir} onChange={onRirChange} />
       <PrimaryButton
         label={justLogged ? "Set logged!" : "Log this set"}
         onPress={onLog}
