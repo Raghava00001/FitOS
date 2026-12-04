@@ -19,6 +19,7 @@ import { appendQuickSet, importLegacyMemory } from "../engine/workoutLog";
 import { findCheckIn, upsertCheckIn } from "../engine/checkIn";
 import { EXERCISES } from "../data/exercises";
 import { readLegacyExerciseMemory } from "./legacyMemory";
+import { PRE_RESTORE_PREFIX } from "./backup";
 import {
   buildDailyTotals,
   CORRUPT_BACKUP_PREFIX,
@@ -79,6 +80,11 @@ type AppContextValue = {
   /** Today's check-in, if the user has done one. */
   todayCheckIn: DailyCheckIn | null;
   saveCheckIn: (checkIn: Omit<DailyCheckIn, "date">) => void;
+  /**
+   * Replaces all data with a parsed backup. The current data is copied to a
+   * "before restore" key first; resolves false if that copy could not be made.
+   */
+  restoreBackup: (next: AppState) => Promise<boolean>;
   setThemeMode: (mode: ThemeMode) => void;
 };
 
@@ -333,6 +339,19 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     checkInDailyStreak();
   };
 
+  const restoreBackup: AppContextValue["restoreBackup"] = async (next) => {
+    if (persistBlockedRef.current) return false;
+    try {
+      await AsyncStorage.setItem(`${PRE_RESTORE_PREFIX}${Date.now()}`, JSON.stringify(state));
+    } catch (error) {
+      console.warn("FitOS could not keep a copy before restoring", error);
+      return false;
+    }
+    setState({ ...next, hydrated: true, tab: state.tab });
+    void persistUserProfile(next.profile);
+    return true;
+  };
+
   const logQuickSet: AppContextValue["logQuickSet"] = (input) => {
     setState((current) => ({
       ...current,
@@ -465,6 +484,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     logQuickSet,
     todayCheckIn,
     saveCheckIn,
+    restoreBackup,
     completeHabitSlot,
     undoHabitSlot,
     addHabit,

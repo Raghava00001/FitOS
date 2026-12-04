@@ -305,6 +305,15 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       textTransform: "uppercase",
       letterSpacing: 2
     },
+    backupText: {
+      maxHeight: 160
+    },
+    backupTextContent: {
+      color: palette.text,
+      fontSize: 12,
+      lineHeight: 18,
+      fontFamily: "monospace"
+    },
     errorText: {
       color: palette.orange,
       lineHeight: 20

@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { OptionChip, ScreenHero, SectionCard } from "../components/ui";
 import { useApp } from "../store/AppContext";
+import { BackupPanel } from "./profile/BackupPanel";
 import { BodyPanel, FuelPanel, ReportsPanel } from "./profile/DetailPanels";
 import { EditProfileModal } from "./profile/EditProfileModal";
 import { PROFILE_MODES, ProfileMode } from "./profile/helpers";
@@ -60,6 +61,7 @@ export const ProfileScreen = () => {
         {mode === "fuel" ? <FuelPanel /> : null}
         {mode === "reports" ? <ReportsPanel /> : null}
         {mode === "history" ? <HistoryPanel /> : null}
+        {mode === "backup" ? <BackupPanel /> : null}
       </ScrollView>
 
       <EditProfileModal

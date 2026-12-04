@@ -3,14 +3,15 @@ import { toLocalDayKey } from "../../engine/dates";
 import { firstProfileError, readNumber } from "../../engine/profileInput";
 import type { FitnessGoal, ReminderMode } from "../../types";
 
-export type ProfileMode = "overview" | "body" | "fuel" | "reports" | "history";
+export type ProfileMode = "overview" | "body" | "fuel" | "reports" | "history" | "backup";
 
 export const PROFILE_MODES: Array<{ id: ProfileMode; label: string }> = [
   { id: "overview", label: "Overview" },
   { id: "body", label: "Body" },
   { id: "fuel", label: "Fuel" },
   { id: "reports", label: "Reports" },
-  { id: "history", label: "History" }
+  { id: "history", label: "History" },
+  { id: "backup", label: "Backup" }
 ];
 
 export const GOAL_OPTIONS: Array<{ label: string; value: FitnessGoal }> = [
