@@ -2,15 +2,17 @@ import React, { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useApp } from "../store/AppContext";
-import { normalizeHabitForToday } from "../engine/habits";
-import { SectionCard, GhostButton, OptionChip, PrimaryButton } from "../components/ui";
+import { getBrokenHabits, normalizeHabitForToday } from "../engine/habits";
+import { SectionCard, GhostButton, OptionChip, PrimaryButton, ScreenHero } from "../components/ui";
 import { HabitHeatmap } from "../components/HabitHeatmap";
-import { radius, shadows, spacing } from "../theme";
+import { radius, spacing } from "../theme";
 import type { Habit, HabitCategory } from "../types";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import type { HabitStackParamList } from "../navigation/types";
+import type { ProgressStackParamList } from "../navigation/types";
 
-const categoryIcons: Record<HabitCategory, string> = {
+type IconName = React.ComponentProps<typeof Ionicons>["name"];
+
+const categoryIcons: Record<HabitCategory, IconName> = {
   Gym: "barbell-outline",
   Water: "water-outline",
   Tablets: "medkit-outline",
@@ -21,20 +23,44 @@ const categoryIcons: Record<HabitCategory, string> = {
   Custom: "ellipse-outline",
 };
 
-const todayKey = () => {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = `${now.getMonth() + 1}`.padStart(2, "0");
-  const d = `${now.getDate()}`.padStart(2, "0");
-  return `${y}-${m}-${d}`;
+const HABIT_CATEGORIES: HabitCategory[] = [
+  "Gym",
+  "Water",
+  "Tablets",
+  "Sleep",
+  "Meals",
+  "Assignments/Studies",
+  "Recovery",
+  "Custom",
+];
+
+const DEFAULT_SLOTS: Partial<Record<HabitCategory, string>> = {
+  Water: "08:00, 11:00, 14:00, 17:00, 20:00",
+  Tablets: "09:00, 21:00",
+  Sleep: "22:30",
+  Meals: "08:30, 13:30, 20:00",
 };
 
-type Props = NativeStackScreenProps<HabitStackParamList, "HabitList">;
+/** Parses "7:00, 22:00" into sorted, de-duplicated HH:MM slots. Returns null if any entry is invalid. */
+const parseSlots = (raw: string): string[] | null => {
+  const parts = raw.split(",").map((item) => item.trim()).filter(Boolean);
+  const slots: string[] = [];
+  for (const part of parts) {
+    const match = /^(\d{1,2}):(\d{2})$/.exec(part);
+    if (!match) return null;
+    const hours = Number(match[1]);
+    const minutes = Number(match[2]);
+    if (hours > 23 || minutes > 59) return null;
+    slots.push(`${`${hours}`.padStart(2, "0")}:${match[2]}`);
+  }
+  return [...new Set(slots)].sort();
+};
+
+type Props = NativeStackScreenProps<ProgressStackParamList, "Habits">;
 
 export const HabitScreen = ({ navigation }: Props) => {
-  const { state, palette, completeHabitSlot, addHabit, drawChallenge, completeChallenge } = useApp();
+  const { state, palette, completeHabitSlot, addHabit, drawChallenge } = useApp();
   const styles = useMemo(() => createStyles(palette), [palette]);
-  const today = todayKey();
 
   const habits = state.habits.map(normalizeHabitForToday);
 
@@ -44,41 +70,43 @@ export const HabitScreen = ({ navigation }: Props) => {
 
   const longestStreak = habits.reduce((best, h) => Math.max(best, h.streak), 0);
 
-  const brokenHabits = habits.filter((h) => {
-    if (!h.lastCompletedDate) return h.streak === 0 && h.timeSlots.length > 0;
-    const last = new Date(h.lastCompletedDate);
-    const now = new Date(today);
-    const gap = Math.floor((now.getTime() - last.getTime()) / (1000 * 60 * 60 * 24));
-    return gap > 1;
-  });
+  const brokenHabits = getBrokenHabits(habits);
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      {/* ── Hero ──────────────────────────────────────────────────────────── */}
-      <View style={styles.hero}>
-        <Text style={styles.eyebrow}>Daily Habits</Text>
-        <Text style={styles.headline}>Build the rhythm.</Text>
-        <Text style={styles.subhead}>
-          {completionPct === 100
-            ? "Every slot is done today. Protect the streak."
-            : `${doneSlots} / ${totalSlots} slots completed today (${completionPct}%).`}
-        </Text>
+      {/* Coach-style daily habit overview. */}
+      <GhostButton label="Back to progress" onPress={() => navigation.goBack()} />
 
-        <View style={styles.statsRow}>
-          <View style={styles.statPill}>
-            <Text style={styles.statValue}>{longestStreak}</Text>
-            <Text style={styles.statLabel}>Top streak</Text>
-          </View>
-          <View style={styles.statPill}>
-            <Text style={styles.statValue}>{habits.length}</Text>
-            <Text style={styles.statLabel}>Habits</Text>
-          </View>
-          <View style={styles.statPill}>
-            <Text style={[styles.statValue, completionPct === 100 ? styles.statComplete : null]}>
-              {completionPct}%
-            </Text>
-            <Text style={styles.statLabel}>Today</Text>
-          </View>
+      <ScreenHero
+        eyebrow="Daily habits"
+        title="Build the rhythm."
+        subtitle={
+          totalSlots === 0
+            ? "Add your first habit below to start a streak."
+            : completionPct === 100
+              ? "Every slot is done today. Protect the streak."
+              : `${doneSlots} / ${totalSlots} slots completed today.`
+        }
+        metric={`${completionPct}%`}
+        metricLabel="today"
+        accent={completionPct === 100 ? palette.lime : palette.orange}
+        icon="flame-outline"
+      />
+
+      <View style={styles.statsRow}>
+        <View style={styles.statPill}>
+          <Text style={styles.statValue}>{longestStreak}</Text>
+          <Text style={styles.statLabel}>Top streak</Text>
+        </View>
+        <View style={styles.statPill}>
+          <Text style={styles.statValue}>{habits.length}</Text>
+          <Text style={styles.statLabel}>Habits</Text>
+        </View>
+        <View style={styles.statPill}>
+          <Text style={[styles.statValue, completionPct === 100 ? styles.statComplete : null]}>
+            {doneSlots}/{totalSlots}
+          </Text>
+          <Text style={styles.statLabel}>Slots</Text>
         </View>
       </View>
 
@@ -139,15 +167,18 @@ export const HabitScreen = ({ navigation }: Props) => {
             <View style={styles.habitHeader}>
               <View style={[styles.habitIcon, allDone ? styles.habitIconDone : null]}>
                 <Ionicons
-                  name={iconName as any}
+                  name={iconName}
                   size={20}
                   color={allDone ? palette.lime : palette.orange}
                 />
               </View>
               <View style={styles.habitMeta}>
-                <Text style={styles.habitStreak}>
-                  {habit.streak > 0 ? `🔥 ${habit.streak} day streak` : "No streak yet"}
-                </Text>
+                <View style={styles.streakLine}>
+                  <Ionicons name="flame" size={16} color={habit.streak > 0 ? palette.orange : palette.textMuted} />
+                  <Text style={styles.habitStreak}>
+                    {habit.streak > 0 ? `${habit.streak} day streak` : "No streak yet"}
+                  </Text>
+                </View>
               </View>
             </View>
 
@@ -186,7 +217,7 @@ export const HabitScreen = ({ navigation }: Props) => {
         );
       })}
 
-      {/* ── Add habit ─────────────────────────────────────────────────────── */}
+      {/* Add a repeating habit without leaving the dashboard. */}
       <SectionCard
         title="New habit"
         subtitle="Add a simple repeating habit to your daily list."
@@ -198,7 +229,7 @@ export const HabitScreen = ({ navigation }: Props) => {
   );
 };
 
-// ── Quick add habit inline component ──────────────────────────────────────
+// Compact creator used at the bottom of the habit dashboard.
 const QuickAddHabit = ({
   onAdd,
   palette,
@@ -208,21 +239,33 @@ const QuickAddHabit = ({
 }) => {
   const [name, setName] = React.useState("");
   const [category, setCategory] = React.useState<HabitCategory>("Custom");
-  const categories: HabitCategory[] = [
-    "Gym", "Water", "Tablets", "Sleep", "Meals", "Recovery", "Custom",
-  ];
+  const [slotText, setSlotText] = React.useState("09:00");
+  const [feedback, setFeedback] = React.useState<{ tone: "error" | "ok"; text: string } | null>(null);
 
   const styles = useMemo(() => createStyles(palette), [palette]);
 
+  const selectCategory = (next: HabitCategory) => {
+    setCategory(next);
+    if (DEFAULT_SLOTS[next]) setSlotText(DEFAULT_SLOTS[next]!);
+  };
+
   const handleAdd = () => {
     const trimmed = name.trim();
-    if (!trimmed) return;
-    onAdd({
-      name: trimmed,
-      category,
-      timeSlots: category === "Water" ? ["08:00", "10:00", "12:00", "14:00", "16:00", "18:00", "20:00"] : ["09:00"],
-    });
+    if (!trimmed) {
+      setFeedback({ tone: "error", text: "Give the habit a name first." });
+      return;
+    }
+    const timeSlots = parseSlots(slotText);
+    if (!timeSlots || timeSlots.length === 0) {
+      setFeedback({ tone: "error", text: "Use 24h times separated by commas, like 07:00, 22:00." });
+      return;
+    }
+    onAdd({ name: trimmed, category, timeSlots });
     setName("");
+    setFeedback({
+      tone: "ok",
+      text: `Added ${trimmed} with ${timeSlots.length} slot${timeSlots.length === 1 ? "" : "s"}.`,
+    });
   };
 
   return (
@@ -237,19 +280,36 @@ const QuickAddHabit = ({
           style={styles.inputBox}
         />
       </View>
+      <View style={styles.addInput}>
+        <Text style={styles.addLabel}>Times (24h)</Text>
+        <TextInput
+          value={slotText}
+          onChangeText={setSlotText}
+          placeholder="07:00, 22:00"
+          placeholderTextColor={palette.textMuted}
+          style={styles.inputBox}
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+      </View>
       <View style={{ gap: 8 }}>
         <Text style={styles.addLabel}>Category</Text>
         <View style={styles.chipRow}>
-          {categories.map((cat) => (
+          {HABIT_CATEGORIES.map((cat) => (
             <OptionChip
               key={cat}
               label={cat}
               selected={category === cat}
-              onPress={() => setCategory(cat)}
+              onPress={() => selectCategory(cat)}
             />
           ))}
         </View>
       </View>
+      {feedback ? (
+        <Text style={[styles.copy, { color: feedback.tone === "error" ? palette.red : palette.lime }]}>
+          {feedback.text}
+        </Text>
+      ) : null}
       <PrimaryButton label="Add habit" onPress={handleAdd} />
     </View>
   );
@@ -258,35 +318,9 @@ const QuickAddHabit = ({
 const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: palette.background },
-    content: { padding: spacing.md, gap: spacing.lg, paddingBottom: 48 },
+    // Matches ProgressScreen; bottom padding clears the floating tab bar.
+    content: { paddingHorizontal: spacing.lg, gap: spacing.lg, paddingBottom: 120 },
 
-    hero: {
-      backgroundColor: palette.panel,
-      borderRadius: radius.lg,
-      padding: spacing.lg,
-      gap: spacing.sm,
-      borderWidth: 1,
-      borderColor: palette.line,
-      ...shadows.card,
-    },
-    eyebrow: {
-      color: palette.textMuted,
-      fontSize: 12,
-      fontWeight: "800",
-      textTransform: "uppercase",
-      letterSpacing: 2,
-    },
-    headline: {
-      color: palette.text,
-      fontSize: 28,
-      fontWeight: "800",
-      lineHeight: 34,
-    },
-    subhead: {
-      color: palette.textMuted,
-      fontSize: 15,
-      lineHeight: 24,
-    },
     statsRow: {
       flexDirection: "row",
       gap: spacing.sm,
@@ -346,6 +380,11 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       backgroundColor: palette.successSoft,
     },
     habitMeta: { flex: 1 },
+    streakLine: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+    },
     habitStreak: {
       color: palette.text,
       fontSize: 14,

@@ -60,7 +60,7 @@ So the practical rule is:
 - use Expo Go to move fast on screens and state
 - use a development build when testing reminders, camera, or anything that feels unreliable in Expo Go
 
-## Current Implementation Snapshot (May 2026)
+## Current Implementation Snapshot (June 2026)
 
 This section is the current source of truth for the app state today.
 Some of the older sections below describe earlier scaffolding decisions and are useful as history, but this snapshot should win if there is any conflict.
@@ -107,11 +107,10 @@ Some of the older sections below describe earlier scaffolding decisions and are 
 
 1. Validate the Android development build path
 2. Test reminders and native flows on a real phone outside Expo Go
-3. Consolidate habits so the feature has one clear MVP home
-4. Tighten copy and polish across the current screens
-5. Add supplements more fully into onboarding and nutrition
-6. Improve food logging UX
-7. Add backend only after the local Android loop feels dependable
+3. Tighten copy and polish across the current screens
+4. Add supplements more fully into onboarding and nutrition
+5. Improve food logging UX
+6. Add backend only after the local Android loop feels dependable
 
 The current goal was not "production readiness."
 The goal was:

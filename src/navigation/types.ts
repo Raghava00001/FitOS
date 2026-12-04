@@ -8,17 +8,10 @@ export type ExerciseStackParamList = {
   Readiness: undefined;
 };
 
-// Legacy habit stack. Habits now live under Progress, but this keeps older
-// local navigation code type-safe while we phase it out.
-export type HabitStackParamList = {
-  HabitList: undefined;
-  HabitDetail: { habitId: string };
-  RecoveryChallenge: { habitId?: string };
-};
-
 // Progress stack
 export type ProgressStackParamList = {
   ProgressHome: undefined;
+  Habits: undefined;
   RecoveryChallenge: { habitId?: string };
 };
 

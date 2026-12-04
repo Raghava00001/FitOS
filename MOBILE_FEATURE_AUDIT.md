@@ -1,6 +1,6 @@
 # FitOS Mobile Feature Audit
 
-Last reviewed: 2026-05-21
+Last reviewed: 2026-06-02
 
 Source of truth: the Expo React Native app in `R:\gym`. The `web/` folder is a previous experiment and is not counted as product progress for Android or iPhone.
 
@@ -57,7 +57,7 @@ Dependency notes:
 | Daily progress dashboard | Partial | Calories/protein/sets, coach note, weekly/monthly summaries, PR, habit heatmap, food log, and habits exist. Missing full steps/cardio/body-fat trend pipeline. |
 | Food search | Working with network | Open Food Facts search is wired and biased toward India. Requires internet. |
 | Barcode food logging | Working in code, needs device QA | Uses `expo-camera` barcode scanning and Open Food Facts product lookup. Must be tested in a dev build. |
-| Habit tracker | Working | Multi-slot habits, defaults, custom habits, completion state, streaks, and heatmap are implemented. |
+| Habit tracker | Working | Multi-slot habits, defaults, custom habits, completion state, streaks, and heatmap are consolidated in one dedicated dashboard under Progress. Streaks reset after a skipped local day unless restored by a recovery challenge. |
 | Notifications | Working in code, needs dev-build QA | `expo-notifications` scheduling exists. Expo Go is not enough for reliable native reminder QA. |
 | Calendar integration | Not built | App stores reminder mode, but device calendar write integration is not implemented. |
 | Streak recovery challenges | Working | Draw random challenge, camera proof flow, completion, badge history, and habit streak restoration are implemented. |

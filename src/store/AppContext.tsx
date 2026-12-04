@@ -9,6 +9,8 @@ import {
   calculateRank,
   getRandomChallenge,
   makeDefaultHabits,
+  localDateKey,
+  nextStreakOnComplete,
   normalizeHabitForToday,
   restoreHabitStreak
 } from "../engine/habits";
@@ -75,12 +77,6 @@ const AppContext = createContext<AppContextValue | undefined>(undefined);
 const createId = (prefix: string) =>
   `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-const localDateKey = (date = new Date()) => {
-  const year = date.getFullYear();
-  const month = `${date.getMonth() + 1}`.padStart(2, "0");
-  const day = `${date.getDate()}`.padStart(2, "0");
-  return `${year}-${month}-${day}`;
-};
 
 const daysBetween = (fromDateKey: string, toDateKey: string) => {
   const start = new Date(`${fromDateKey}T00:00:00`);
@@ -340,10 +336,8 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
           completedAll && !normalized.historyDates?.includes(today)
             ? [...(normalized.historyDates ?? []), today]
             : normalized.historyDates ?? [];
-        const nextStreak =
-          completedAll && normalized.lastCompletedDate !== today
-            ? normalized.streak + 1
-            : normalized.streak;
+        // A skipped day restarts the streak; recovery challenges restore it beforehand.
+        const nextStreak = completedAll ? nextStreakOnComplete(normalized, today) : normalized.streak;
 
         // Fire milestone notification when streak hits a milestone
         if (completedAll && nextStreak !== normalized.streak) {

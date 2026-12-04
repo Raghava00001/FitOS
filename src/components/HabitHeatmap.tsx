@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useApp } from "../store/AppContext";
 import { radius, spacing } from "../theme";
 
-const toDateKey = (value: Date) => value.toISOString().slice(0, 10);
+import { localDateKey as toDateKey } from "../engine/habits";
 
 const buildFallbackHistory = (streak: number) => {
   const safeLength = Math.min(Math.max(streak, 0), 45);
@@ -36,7 +36,7 @@ export const HabitHeatmap = ({
   const normalizedHistory = historyDates.length > 0 ? historyDates : buildFallbackHistory(streak);
   const historySet = useMemo(() => new Set(normalizedHistory), [normalizedHistory]);
   const months = getMonths();
-  const thisMonthKey = new Date().toISOString().slice(0, 7);
+  const thisMonthKey = toDateKey().slice(0, 7);
   const completedThisMonth = normalizedHistory.filter((entry) => entry.startsWith(thisMonthKey)).length;
 
   const getDotColor = (dateKey: string) => {

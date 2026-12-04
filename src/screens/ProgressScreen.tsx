@@ -4,11 +4,19 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
 import { HabitHeatmap } from "../components/HabitHeatmap";
 import { GhostButton, LabeledInput, MetricPill, MiniStat, OptionChip, PrimaryButton, ScreenHero, SectionCard } from "../components/ui";
-import { generateProgressBotMessage, getMonthlySummary, getWeeklySummary, getWorkoutPR, normalizeHabitForToday } from "../engine/habits";
+import {
+  generateProgressBotMessage,
+  getAtRiskHabits,
+  getBrokenHabits,
+  getMonthlySummary,
+  getWeeklySummary,
+  getWorkoutPR,
+  normalizeHabitForToday
+} from "../engine/habits";
 import type { ProgressStackParamList } from "../navigation/types";
 import { useApp } from "../store/AppContext";
 import { radius, shadows, spacing } from "../theme";
-import { FoodItem, HabitCategory } from "../types";
+import { FoodItem } from "../types";
 
 type ProgressMode = "today" | "nutrition" | "habits";
 type Props = NativeStackScreenProps<ProgressStackParamList, "ProgressHome">;
@@ -21,17 +29,6 @@ type FoodSearchResult = {
   carbs: number;
   fats: number;
 };
-
-const habitCategories: HabitCategory[] = [
-  "Gym",
-  "Water",
-  "Tablets",
-  "Sleep",
-  "Meals",
-  "Assignments/Studies",
-  "Recovery",
-  "Custom"
-];
 
 const progressModes: Array<{ id: ProgressMode; label: string }> = [
   { id: "today", label: "Today" },
@@ -81,7 +78,7 @@ const normalizeBarcodeProduct = (payload: unknown, barcode: string): FoodSearchR
 };
 
 export const ProgressScreen = ({ navigation }: Props) => {
-  const { state, metrics, dietPlan, rank, completeHabitSlot, addHabit, drawChallenge, completeChallenge, logFood, palette } = useApp();
+  const { state, metrics, dietPlan, rank, logFood, palette } = useApp();
   const styles = useMemo(() => createStyles(palette), [palette]);
   const profile = state.profile;
   const [mode, setMode] = useState<ProgressMode>("today");
@@ -94,11 +91,8 @@ export const ProgressScreen = ({ navigation }: Props) => {
   const [lastBarcode, setLastBarcode] = useState("");
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const scanLockRef = useRef(false);
-  const [habitName, setHabitName] = useState("");
-  const [habitSlots, setHabitSlots] = useState("07:00, 22:00");
-  const [habitCategory, setHabitCategory] = useState<HabitCategory>("Recovery");
   const [trackedHabitId, setTrackedHabitId] = useState("");
-  const [actionNote, setActionNote] = useState("Tap a habit slot, log a meal, or create a reminder to see live feedback here.");
+  const [actionNote, setActionNote] = useState("Log a meal or scan a barcode to see live feedback here.");
 
   const normalizedHabits = state.habits.map(normalizeHabitForToday);
   const trackedHabit = normalizedHabits.find((habit) => habit.id === trackedHabitId) ?? normalizedHabits[0];
@@ -121,9 +115,8 @@ export const ProgressScreen = ({ navigation }: Props) => {
       ? generateProgressBotMessage(profile, metrics, state.workoutLogs, normalizedHabits)
       : "Complete onboarding to unlock the daily coach note.";
   const pr = getWorkoutPR(state.workoutLogs);
-  const brokenHabits = normalizedHabits.filter(
-    (habit) => habit.streak > 0 && habit.completedSlotsToday.length < habit.timeSlots.length
-  );
+  const brokenHabits = getBrokenHabits(normalizedHabits);
+  const atRiskHabits = getAtRiskHabits(normalizedHabits);
   const topHabit = [...normalizedHabits].sort((a, b) => b.streak - a.streak)[0];
 
   useEffect(() => {
@@ -260,64 +253,9 @@ export const ProgressScreen = ({ navigation }: Props) => {
     void handleLookupBarcode(barcode);
   };
 
-  const handleCompleteHabitSlot = (habitId: string, slot: string, habitNameLabel: string) => {
-    completeHabitSlot(habitId, slot);
-    setTrackedHabitId(habitId);
-    setActionNote(`${habitNameLabel} marked complete for ${slot}.`);
-    setMode("habits");
-  };
-
-  const saveHabit = () => {
-    const trimmedName = habitName.trim();
-    const slots = habitSlots
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean);
-
-    if (!trimmedName) {
-      setActionNote("Add a habit name before creating a reminder.");
-      return;
-    }
-
-    if (slots.length === 0) {
-      setActionNote("Add at least one reminder time like 07:00 or 22:00.");
-      return;
-    }
-
-    addHabit({
-      name: trimmedName,
-      category: habitCategory,
-      timeSlots: slots
-    });
-    setHabitName("");
-    setHabitSlots("07:00, 22:00");
-    setActionNote(`Created ${trimmedName} with ${slots.length} reminder${slots.length === 1 ? "" : "s"}.`);
-    setMode("habits");
-  };
-
-  const clearHabitDraft = () => {
-    setHabitName("");
-    setHabitSlots("07:00, 22:00");
-    setHabitCategory("Recovery");
-    setActionNote("Habit draft cleared.");
-  };
-
-  const handleDrawChallenge = () => {
-    drawChallenge();
-    setActionNote("A new streak recovery challenge is ready.");
-    setMode("habits");
-    navigation.push("RecoveryChallenge", {});
-  };
-
   const handleOpenChallenge = () => {
     setActionNote("Recovery challenge opened.");
     navigation.push("RecoveryChallenge", {});
-  };
-
-  const handleCompleteChallenge = () => {
-    completeChallenge();
-    setActionNote("Challenge completed. Streak recovery has been applied.");
-    setMode("today");
   };
 
   return (
@@ -524,102 +462,27 @@ export const ProgressScreen = ({ navigation }: Props) => {
       ) : null}
 
       {mode === "habits" ? (
-        <>
-          <SectionCard
-            title="Habit tracker + reminders"
-            subtitle="One habit can own multiple reminder slots, and every completed day feeds your streak."
-            accent={palette.blue}
-          >
-            {normalizedHabits.map((habit) => (
-              <View key={habit.id} style={styles.habitCard}>
-                <View style={styles.habitHeader}>
-                  <View>
-                    <Text style={styles.cardTitle}>{habit.name}</Text>
-                    <Text style={styles.copy}>
-                      {habit.category} - streak {habit.streak}
-                    </Text>
-                  </View>
-                  <MetricPill
-                    label="Done"
-                    value={`${habit.completedSlotsToday.length}/${habit.timeSlots.length}`}
-                    tone={habit.completedSlotsToday.length === habit.timeSlots.length ? "good" : "warn"}
-                  />
-                </View>
-                <View style={styles.chips}>
-                  {habit.timeSlots.map((slot) => (
-                    <OptionChip
-                      key={`${habit.id}-${slot}`}
-                      label={slot}
-                      selected={habit.completedSlotsToday.includes(slot)}
-                      onPress={() => handleCompleteHabitSlot(habit.id, slot, habit.name)}
-                    />
-                  ))}
-                </View>
-              </View>
-            ))}
-            <View style={styles.formCard}>
-              <Text style={styles.cardTitle}>Add custom habit</Text>
-              <LabeledInput
-                label="Habit name"
-                value={habitName}
-                onChangeText={setHabitName}
-                placeholder="Mobility, study block, meds..."
-              />
-              <LabeledInput
-                label="Time slots"
-                value={habitSlots}
-                onChangeText={setHabitSlots}
-                placeholder="07:10, 22:00"
-              />
-              <View style={styles.chips}>
-                {habitCategories.map((item) => (
-                  <OptionChip
-                    key={item}
-                    label={item}
-                    selected={habitCategory === item}
-                    onPress={() => setHabitCategory(item)}
-                  />
-                ))}
-              </View>
-              <View style={styles.actionRow}>
-                <View style={styles.actionItem}>
-                  <PrimaryButton label="Create habit" onPress={saveHabit} />
-                </View>
-                <View style={styles.actionItem}>
-                  <GhostButton label="Clear draft" onPress={clearHabitDraft} />
-                </View>
-              </View>
-            </View>
-          </SectionCard>
-
-          <SectionCard
-            title="Streak recovery"
-            subtitle={
-              brokenHabits.length > 0
-                ? `You have ${brokenHabits.length} habit streaks under pressure.`
-                : "Pull a random challenge any time for bonus badges."
-            }
-            accent={palette.red}
-          >
-            {state.activeChallenge ? (
-              <View style={styles.challengeCard}>
-                <Text style={styles.challengeTitle}>{state.activeChallenge.title}</Text>
-                <Text style={styles.copy}>{state.activeChallenge.description}</Text>
-                <Text style={styles.copy}>Badge reward: {state.activeChallenge.rewardBadge}</Text>
-                <View style={styles.actionRow}>
-                  <View style={styles.actionItem}>
-                    <PrimaryButton label="Open challenge" onPress={handleOpenChallenge} tone={palette.orange} />
-                  </View>
-                  <View style={styles.actionItem}>
-                    <GhostButton label="Mark complete here" onPress={handleCompleteChallenge} />
-                  </View>
-                </View>
-              </View>
-            ) : (
-              <PrimaryButton label="Draw random challenge" onPress={handleDrawChallenge} tone={palette.orange} />
-            )}
-          </SectionCard>
-        </>
+        <SectionCard
+          title="Habit command center"
+          subtitle="Progress stays lightweight. Open the dedicated dashboard when you want to check slots, add habits, or recover a streak."
+          accent={palette.blue}
+        >
+          <View style={styles.metricRow}>
+            <MiniStat label="Habits" value={`${normalizedHabits.length}`} />
+            <MiniStat label="Top streak" value={`${topHabit?.streak ?? 0} days`} />
+            <MiniStat label="At risk today" value={`${atRiskHabits.length}`} />
+          </View>
+          {brokenHabits.length > 0 ? (
+            <Text style={styles.copy}>
+              {brokenHabits.length} streak{brokenHabits.length === 1 ? "" : "s"} broke after a missed day. Recover{" "}
+              {brokenHabits.length === 1 ? "it" : "them"} from the dashboard.
+            </Text>
+          ) : null}
+          <PrimaryButton label="Open habit dashboard" onPress={() => navigation.push("Habits")} />
+          {state.activeChallenge ? (
+            <GhostButton label="Open active recovery challenge" onPress={handleOpenChallenge} />
+          ) : null}
+        </SectionCard>
       ) : null}
     </ScrollView>
   );
@@ -635,28 +498,6 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       paddingHorizontal: spacing.lg,
       paddingBottom: 120,
       gap: spacing.lg
-    },
-    pageHeader: {
-      paddingTop: 52,
-      paddingBottom: 14,
-      gap: 6
-    },
-    pageEyebrow: {
-      color: palette.textMuted,
-      fontSize: 12,
-      fontWeight: "800",
-      textTransform: "uppercase",
-      letterSpacing: 2.2
-    },
-    pageTitle: {
-      color: palette.text,
-      fontSize: 32,
-      fontWeight: "800"
-    },
-    pageSubtitle: {
-      color: palette.textMuted,
-      fontSize: 15,
-      lineHeight: 24
     },
     modeRow: {
       flexDirection: "row",
@@ -807,50 +648,12 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       borderColor: palette.line,
       ...shadows.card
     },
-    habitCard: {
-      backgroundColor: palette.panelAlt,
-      borderRadius: radius.md,
-      padding: spacing.md,
-      gap: spacing.sm,
-      borderWidth: 1,
-      borderColor: palette.line,
-      ...shadows.card
-    },
-    habitHeader: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: spacing.sm
-    },
-    formCard: {
-      backgroundColor: palette.panelAlt,
-      borderRadius: radius.md,
-      padding: spacing.md,
-      gap: spacing.sm,
-      borderWidth: 1,
-      borderColor: palette.line,
-      ...shadows.card
-    },
     actionRow: {
       flexDirection: "row",
       gap: spacing.sm
     },
     actionItem: {
       flex: 1
-    },
-    challengeCard: {
-      backgroundColor: palette.dangerSoft,
-      borderRadius: radius.md,
-      padding: spacing.md,
-      gap: spacing.sm,
-      borderWidth: 1,
-      borderColor: palette.line,
-      ...shadows.card
-    },
-    challengeTitle: {
-      color: palette.text,
-      fontSize: 20,
-      fontWeight: "800"
     }
   });
 

@@ -11,13 +11,22 @@ import {
   WorkoutLog
 } from "../types";
 
-const todayKey = () => new Date().toISOString().slice(0, 10);
+/** YYYY-MM-DD in the device's local timezone (habit days roll over at local midnight, not UTC). */
+export const localDateKey = (date = new Date()) => {
+  const year = date.getFullYear();
+  const month = `${date.getMonth() + 1}`.padStart(2, "0");
+  const day = `${date.getDate()}`.padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
 
-const daysBetween = (dateA: string, dateB: string) => {
-  const a = new Date(dateA);
-  const b = new Date(dateB);
+const todayKey = () => localDateKey();
+
+/** Whole calendar days between two local date keys (absolute). */
+export const daysBetween = (dateA: string, dateB: string) => {
+  const a = new Date(`${dateA.slice(0, 10)}T00:00:00`);
+  const b = new Date(`${dateB.slice(0, 10)}T00:00:00`);
   const diff = Math.abs(a.getTime() - b.getTime());
-  return Math.floor(diff / (1000 * 60 * 60 * 24));
+  return Math.round(diff / (1000 * 60 * 60 * 24));
 };
 
 const sumWeight = (logs: WorkoutLog[]) =>
@@ -153,6 +162,31 @@ export const normalizeHabitForToday = (habit: Habit): Habit => {
     completedSlotsToday: []
   };
 };
+
+/** Streak value after fully completing a habit today: continues from yesterday, otherwise restarts. */
+export const nextStreakOnComplete = (habit: Habit, today = todayKey()) => {
+  if (habit.lastCompletedDate === today) return habit.streak;
+  if (habit.lastCompletedDate && daysBetween(habit.lastCompletedDate, today) === 1) return habit.streak + 1;
+  return 1;
+};
+
+/** Habits that had a streak but skipped at least one full day: eligible for a recovery challenge. */
+export const getBrokenHabits = (habits: Habit[], today = todayKey()) =>
+  habits.filter(
+    (habit) =>
+      habit.streak > 0 &&
+      !!habit.lastCompletedDate &&
+      daysBetween(habit.lastCompletedDate, today) > 1
+  );
+
+/** Habits with a live streak that still have open slots today. */
+export const getAtRiskHabits = (habits: Habit[], today = todayKey()) =>
+  habits.filter(
+    (habit) =>
+      habit.streak > 0 &&
+      habit.completedSlotsToday.length < habit.timeSlots.length &&
+      !getBrokenHabits([habit], today).length
+  );
 
 export const restoreHabitStreak = (habit: Habit): Habit => {
   const today = todayKey();
