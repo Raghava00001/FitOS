@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { formatBodyFat } from "../engine/fitness";
 import { useApp } from "../store/AppContext";
 import { radius, shadows, spacing } from "../theme";
 import { DerivedMetrics, UserProfile } from "../types";
@@ -86,7 +87,7 @@ export const BodyAnalysisSheet = ({
         </View>
         <View style={[styles.summaryBox, { backgroundColor: palette.reportAmber }]}>
           <Text style={styles.summaryLabel}>Body Fat</Text>
-          <Text style={styles.summaryValue}>{profile.bodyFatPct}%</Text>
+          <Text style={styles.summaryValue}>{formatBodyFat(profile)}</Text>
         </View>
         <View style={[styles.summaryBox, { backgroundColor: palette.reportLilac }]}>
           <Text style={styles.summaryLabel}>Readiness</Text>
@@ -107,7 +108,7 @@ export const BodyAnalysisSheet = ({
             />
             <ReportBar
               label="Body Fat"
-              value={`${profile.bodyFatPct}%`}
+              value={formatBodyFat(profile)}
               range="10 - 20%"
               fillPct={(profile.bodyFatPct / 35) * 100}
               fillColor={palette.orange}
@@ -138,7 +139,7 @@ export const BodyAnalysisSheet = ({
               fillColor={palette.teal}
             />
             <ReportBar
-              label="Stress Score"
+              label="Life strain"
               value={`${metrics.stressScore}/100`}
               range="0 - 45"
               fillPct={metrics.stressScore}

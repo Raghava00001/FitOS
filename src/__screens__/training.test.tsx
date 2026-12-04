@@ -11,6 +11,7 @@ test("a quick-logged set is saved as a workout, so it counts toward sessions and
 
   await fireEvent.changeText(screen.getByPlaceholderText("0"), "60");
   await fireEvent.changeText(screen.getByPlaceholderText("8"), "8");
+  await fireEvent.press(screen.getByLabelText("2 reps left in reserve"));
   await fireEvent.press(screen.getByText("Log this set"));
   expect(await screen.findByText("Set logged!")).toBeTruthy();
 
@@ -18,7 +19,7 @@ test("a quick-logged set is saved as a workout, so it counts toward sessions and
     const saved = await savedState();
     expect(saved.workoutLogs).toHaveLength(1);
     expect(saved.workoutLogs[0]).toMatchObject({ exerciseId: "bench-press", exerciseName: "Bench Press" });
-    expect(saved.workoutLogs[0].sets[0]).toMatchObject({ weightKg: 60, reps: 8 });
+    expect(saved.workoutLogs[0].sets[0]).toMatchObject({ weightKg: 60, reps: 8, rir: 2 });
   });
   // The logger reads its memory back from the same log (and the multiply sign renders correctly).
   expect(await screen.findByText("Last session: 60 kg × 8 reps")).toBeTruthy();

@@ -37,15 +37,15 @@ test("factors are clamped, labelled for direction, and describe no work honestly
     totalWeightLiftedWeek: 4200
   });
   const byLabel = Object.fromEntries(factors.map((factor) => [factor.label, factor]));
-  assert.equal(byLabel["Stress"].value, 100);
-  assert.equal(byLabel["Stress"].hint, "lower is better");
-  assert.equal(byLabel["Stress"].tone, "bad");
+  assert.equal(byLabel["Life strain"].value, 100);
+  assert.equal(byLabel["Life strain"].hint, "lower is better");
+  assert.equal(byLabel["Life strain"].tone, "bad");
   assert.equal(byLabel["Training this week"].value, 100);
   assert.equal(byLabel["Sleep"].tone, "caution");
   assert.match(byLabel["Sleep"].note, /^Usual sleep 6h/);
   assert.equal(byLabel["How you feel"], undefined);
   assert.match(byLabel["Work load"].note, /No regular work hours/);
-  assert.equal(byLabel["Stress"].note, "Lifestyle stress is moderate.");
+  assert.equal(byLabel["Life strain"].note, "Lifestyle stress is moderate.");
   assert.equal(byLabel["Work load"].tone, "good");
 });
 

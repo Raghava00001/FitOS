@@ -4,7 +4,7 @@ import { ScrollView, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { GhostButton, PrimaryButton, SectionCard } from "../components/ui";
-import { getBodyCompositionLabel } from "../engine/fitness";
+import { describeReadinessRules, formatBodyFat } from "../engine/fitness";
 import type { ExerciseStackParamList } from "../navigation/types";
 import { useApp } from "../store/AppContext";
 import { buildReadinessFactors, describeInjuries, describeLoadMode, getReadinessZone } from "./readiness/model";
@@ -57,7 +57,7 @@ export const ReadinessScreen = ({ navigation }: Props) => {
       <View style={styles.heroCard}>
         <View style={styles.heroHeaderRow}>
           <View style={styles.heroTitleWrap}>
-            <Text style={styles.heroLabel}>Today's readiness</Text>
+            <Text style={styles.heroLabel}>Today's readiness estimate</Text>
             <Text style={styles.heroTitle}>{zone.title}</Text>
             <Text style={styles.heroSummary}>{zone.summary}</Text>
           </View>
@@ -94,7 +94,7 @@ export const ReadinessScreen = ({ navigation }: Props) => {
             <Text style={styles.signalNote}>{todayCheckIn ? "last night" : "usual"}, quality {sleepQuality}/5</Text>
           </View>
           <View style={styles.signalCard}>
-            <Text style={styles.signalLabel}>Stress</Text>
+            <Text style={styles.signalLabel}>Life strain</Text>
             <Text style={[styles.signalValue, { color: stress >= 60 ? palette.red : palette.text }]}>{stress}</Text>
             <Text style={styles.signalNote}>{profile.lifestyleStress}</Text>
           </View>
@@ -127,6 +127,18 @@ export const ReadinessScreen = ({ navigation }: Props) => {
         ))}
       </SectionCard>
 
+      <SectionCard
+        title="How this is estimated"
+        subtitle="A rule of thumb built from what you enter, not a medical measurement."
+        accent={palette.textMuted}
+      >
+        {describeReadinessRules().map((line) => (
+          <Text key={line} style={styles.copy}>
+            - {line}
+          </Text>
+        ))}
+      </SectionCard>
+
       <SectionCard title="Body and training" subtitle="Your body stats and this week's volume." accent={palette.blue}>
         <View style={styles.contextGrid}>
           <View style={styles.contextCard}>
@@ -136,8 +148,8 @@ export const ReadinessScreen = ({ navigation }: Props) => {
           </View>
           <View style={styles.contextCard}>
             <Text style={styles.contextLabel}>Body fat</Text>
-            <Text style={styles.contextValue}>{profile.bodyFatPct}%</Text>
-            <Text style={styles.contextNote}>{getBodyCompositionLabel(profile.bodyFatPct)}</Text>
+            <Text style={styles.contextValue}>{formatBodyFat(profile)}</Text>
+            <Text style={styles.contextNote}>{metrics.bodyCompositionLabel}</Text>
           </View>
           <View style={styles.contextCard}>
             <Text style={styles.contextLabel}>Consistency</Text>

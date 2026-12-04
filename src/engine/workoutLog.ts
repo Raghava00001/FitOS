@@ -31,6 +31,7 @@ type QuickSet = {
   reps: number;
   restSeconds: number;
   now: string;
+  rir?: number;
 };
 
 /**
@@ -48,7 +49,8 @@ export const appendQuickSet = (logs: WorkoutLog[], input: QuickSet): WorkoutLog[
     weightKg: input.weightKg,
     restSeconds: input.restSeconds,
     durationSeconds: 40,
-    loggedAt: input.now
+    loggedAt: input.now,
+    ...(input.rir !== undefined ? { rir: input.rir } : {})
   });
 
   if (index === -1) {

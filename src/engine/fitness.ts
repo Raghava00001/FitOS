@@ -48,6 +48,10 @@ export const formatShortDate = (value: string) => {
   });
 };
 
+/** Body fat for display; an unmeasured default is marked as assumed. */
+export const formatBodyFat = (profile: Pick<UserProfile, "bodyFatPct" | "bodyFatMeasured">) =>
+  profile.bodyFatMeasured === false ? `~${profile.bodyFatPct}% (assumed)` : `${profile.bodyFatPct}%`;
+
 export const calculateBMI = (profile: UserProfile) => {
   const meters = profile.heightCm / 100;
   return profile.weightKg / (meters * meters);
@@ -66,12 +70,6 @@ export const getBodyCompositionLabel = (bodyFatPct: number) => {
   if (bodyFatPct < 25) return "Average";
   return "Higher body-fat phase";
 };
-
-const getLifestyleStressPenalty = (stress: UserProfile["lifestyleStress"]) =>
-  ({ low: 0, moderate: 8, high: 16 }[stress]);
-
-const getActivityPenalty = (activity: UserProfile["activityLevel"]) =>
-  ({ low: 2, moderate: 7, high: 12 }[activity]);
 
 const getRecoveryBonus = (consistency: UserProfile["recoveryConsistency"]) =>
   ({ poor: 0, average: 6, good: 12 }[consistency]);
@@ -110,38 +108,96 @@ const getHabitConsistency = (habits: Habit[]) => {
   return clamp(Math.round(maxStreak * 2 + completionRate * 50), 0, 100);
 };
 
-export const calculateStressScore = (profile: UserProfile, logs: WorkoutLog[]) => {
-  let score = 16;
-  score += clamp((8 - profile.sleepHours) * 8, 0, 30);
-  score += (5 - profile.sleepQuality) * 5;
-  score += clamp((profile.workHoursPerDay - 8) * 5, 0, 20);
-  score += clamp((profile.workDaysPerWeek - 5) * 4, 0, 12);
-  score += getLifestyleStressPenalty(profile.lifestyleStress);
-  score += getActivityPenalty(profile.activityLevel);
-  score -= getRecoveryBonus(profile.recoveryConsistency);
-  const lastWeekLogs = logs.filter((log) => daysBetween(log.date, todayKey()) <= 7);
-  if (lastWeekLogs.length >= 5) score += 6;
-  if (profile.sleepHours < 6 && profile.workHoursPerDay > 10) score += 18;
+// ---- Readiness and life strain ----
+// These are rule-of-thumb estimates built from what the user enters, not physiological measurements.
+// The weights below were set by hand and are kept in one place so they can be read, questioned and
+// tuned. Each factor is counted once: sleep only in readiness, non-training stress only in strain,
+// training load only through recent sessions. How the user says they feel (the daily check-in) has
+// the largest single effect, because self-reported wellness tracks the training response better than
+// most single objective markers (Saw, Main & Gastin, Br J Sports Med 2016).
+
+export const STRAIN_WEIGHTS = {
+  base: 10,
+  /** Self-reported lifestyle stress: the main input. */
+  lifestyle: { low: 0, moderate: 15, high: 30 } as Record<UserProfile["lifestyleStress"], number>,
+  /** Per work hour over 8 a day, capped. */
+  perLongWorkHour: 4,
+  longWorkHoursCap: 20,
+  /** Per work day over 5 a week, capped. */
+  perExtraWorkDay: 4,
+  extraWorkDaysCap: 8,
+  /** Physical demand of the day outside training. */
+  activity: { low: 0, moderate: 5, high: 10 } as Record<UserProfile["activityLevel"], number>,
+  /** Recovery habits (stretching, walks, rest days) lower strain. */
+  recoveryHabits: { poor: 0, average: 5, good: 10 } as Record<UserProfile["recoveryConsistency"], number>
+};
+
+/** Life strain, 0-100: stress from life outside training (work, self-reported stress, daily activity). */
+export const calculateStressScore = (profile: UserProfile, _logs: WorkoutLog[] = []) => {
+  const w = STRAIN_WEIGHTS;
+  let score = w.base;
+  score += w.lifestyle[profile.lifestyleStress] ?? 0;
+  score += clamp((profile.workHoursPerDay - 8) * w.perLongWorkHour, 0, w.longWorkHoursCap);
+  score += clamp((profile.workDaysPerWeek - 5) * w.perExtraWorkDay, 0, w.extraWorkDaysCap);
+  score += w.activity[profile.activityLevel] ?? 0;
+  score -= w.recoveryHabits[profile.recoveryConsistency] ?? 0;
   return clamp(Math.round(score), 0, 100);
 };
 
+export const READINESS_WEIGHTS = {
+  base: 75,
+  /** Per hour of sleep above or below 7 h (most adults need 7+ h: Watson et al., Sleep 2015). */
+  perSleepHour: 6,
+  sleepFloor: -18,
+  sleepCeiling: 6,
+  /** Per point of sleep quality above or below 3 on a 1-5 scale. */
+  perSleepQualityPoint: 4,
+  /** Share of life strain taken off readiness (strain 50 costs 10 points). */
+  strainShare: 0.2,
+  /** Back-to-back training days that cost nothing (normal in most splits), then a cost per extra day. */
+  freeConsecutiveDays: 2,
+  perExtraConsecutiveDay: 5,
+  consecutiveCap: 15,
+  /** Rest days since the last session, up to a cap. */
+  perRestDay: 3,
+  restCap: 9,
+  /** Injuries mainly change exercise choice (handled per lift); a small overall cost, capped. */
+  perInjury: 5,
+  injuryCap: 10
+};
+
+/** Readiness before today's check-in, 0-100. */
 export const calculateReadinessScore = (
   profile: UserProfile,
   stressScore: number,
   logs: WorkoutLog[]
 ) => {
+  const w = READINESS_WEIGHTS;
   const consecutiveTrainingDays = getConsecutiveTrainingDays(logs);
   const lastWorkoutDate = getLatestLogDate(logs);
   const daysSinceLastWorkout = lastWorkoutDate ? daysBetween(lastWorkoutDate, todayKey()) : 3;
-  let score = 78;
-  score += clamp((profile.sleepHours - 7) * 8, -18, 12);
-  score += (profile.sleepQuality - 3) * 5;
-  score -= Math.round(stressScore * 0.38);
-  score -= consecutiveTrainingDays * 7;
-  score += clamp(daysSinceLastWorkout * 4, 0, 12);
-  score -= profile.injuries.length * 10;
-  if (profile.sleepHours < 6 && profile.workHoursPerDay > 10) score -= 12;
+  let score = w.base;
+  score += clamp((profile.sleepHours - 7) * w.perSleepHour, w.sleepFloor, w.sleepCeiling);
+  score += (profile.sleepQuality - 3) * w.perSleepQualityPoint;
+  score -= Math.round(stressScore * w.strainShare);
+  score -= clamp((consecutiveTrainingDays - w.freeConsecutiveDays) * w.perExtraConsecutiveDay, 0, w.consecutiveCap);
+  score += clamp(daysSinceLastWorkout * w.perRestDay, 0, w.restCap);
+  score -= Math.min(profile.injuries.length * w.perInjury, w.injuryCap);
   return clamp(Math.round(score), 0, 100);
+};
+
+/** The rules above in plain words, for the "How this is estimated" panel. */
+export const describeReadinessRules = () => {
+  const w = READINESS_WEIGHTS;
+  return [
+    `Starts at ${w.base}, then each factor adds or takes away points.`,
+    `Sleep: ${w.perSleepHour} points per hour above or below 7 h (from -${-w.sleepFloor} to +${w.sleepCeiling}), and ${w.perSleepQualityPoint} per point of sleep quality above or below 3/5.`,
+    `How you feel (check-in): soreness from +5 (none) to -15 (very sore), energy from -8 to +8. This has the biggest effect, because how you feel tracks recovery better than most single measures (Saw et al. 2016).`,
+    `Life strain: ${Math.round(w.strainShare * 100)}% of your strain score (work hours, work days, the stress you report, and how active your day is).`,
+    `Training: no cost for up to ${w.freeConsecutiveDays} days in a row, then -${w.perExtraConsecutiveDay} per extra day (up to -${w.consecutiveCap}); +${w.perRestDay} per rest day since your last session (up to +${w.restCap}).`,
+    `Injuries: -${w.perInjury} each (up to -${w.injuryCap}); they mainly change which lifts are suggested.`,
+    "These weights are set by hand as a rule of thumb. The score is a guide for planning today's session, not a medical or physiological measurement."
+  ];
 };
 
 export const calculateRecoveryPotential = (profile: UserProfile, stressScore: number) => {
@@ -186,9 +242,10 @@ export const deriveMetrics = (
     readinessScore,
     recoveryPotential,
     safeProgressionRangePct:
-      loadSuitability === "high" ? 7 : loadSuitability === "moderate" ? 5 : 2.5,
+      loadSuitability === "high" ? 5 : loadSuitability === "moderate" ? 2.5 : 0,
     trainingLoadSuitability: loadSuitability,
-    bodyCompositionLabel: getBodyCompositionLabel(profile.bodyFatPct),
+    bodyCompositionLabel:
+      profile.bodyFatMeasured === false ? "Body fat not measured" : getBodyCompositionLabel(profile.bodyFatPct),
     totalWeightLiftedWeek: Math.round(sumWeight(lastWeekLogs)),
     totalSetsWeek: lastWeekLogs.reduce((total, log) => total + log.sets.length, 0),
     consistencyRank: getHabitConsistency(habits),
@@ -256,11 +313,40 @@ export const needsDeload = (logs: WorkoutLog[]) => {
   return progressiveWeeks >= 4;
 };
 
-const getBaseRecommendation = (profile: UserProfile, exercise: ExerciseDefinition) => {
-  if (exercise.category === "bodyweight") return profile.weightKg;
-  if (exercise.category === "compound") return roundToStep(profile.weightKg * 0.55);
-  if (exercise.category === "sport") return 0;
-  return roundToStep(profile.weightKg * 0.25);
+// ---- Load progression ----
+// Double progression: keep the load and add reps until the top of the rep range, then add load and
+// drop back to the bottom of the range. Jumps are a share of the current load, rounded to a step you
+// can actually load, so a 5 kg raise and a 140 kg squat are treated in proportion. Reps in reserve
+// (RIR, how many clean reps were left) stops a grinding set from triggering a jump (Helms et al.,
+// Strength Cond J 2016). These are coaching rules of thumb, not a guarantee against injury.
+
+/** Rep range for a lift, from its definition, or a sensible default for its category. */
+export const parseRepRange = (exercise: ExerciseDefinition): { low: number; high: number } => {
+  const match = /^(\d+)\s*-\s*(\d+)$/.exec(exercise.defaultRepRange.trim());
+  if (match) return { low: Number(match[1]), high: Number(match[2]) };
+  return exercise.category === "compound" ? { low: 5, high: 8 } : { low: 8, high: 12 };
+};
+
+/** The smallest jump that can usually be loaded: small dumbbells move by 1 kg, barbells by 2.5 kg. */
+export const smallestLoadStep = (loadKg: number, category: ExerciseDefinition["category"]) => {
+  if (category === "compound") return loadKg < 20 ? 1 : 2.5;
+  return loadKg < 10 ? 1 : loadKg < 30 ? 2 : 2.5;
+};
+
+/** A share of the current load, never below the smallest loadable step. */
+export const progressionIncrement = (loadKg: number, category: ExerciseDefinition["category"], pct: number) => {
+  const step = smallestLoadStep(loadKg, category);
+  return Math.max(step, roundToStep(loadKg * pct, step));
+};
+
+/** Above this share, the next loadable step is too big a jump; add reps instead. */
+const MAX_JUMP_SHARE = 0.1;
+
+const getStarterRecommendation = (profile: UserProfile, exercise: ExerciseDefinition) => {
+  // A deliberately light opener: the first session finds the working weight by feel (RIR 2-3).
+  if (exercise.category === "compound") return roundToStep(profile.weightKg * 0.3);
+  if (exercise.category === "isolation") return Math.max(2, roundToStep(profile.weightKg * 0.08, 1));
+  return 0;
 };
 
 export const recommendProgression = (
@@ -270,88 +356,95 @@ export const recommendProgression = (
   logs: WorkoutLog[]
 ): ProgressionAdvice => {
   const exerciseLogs = getExerciseLogs(logs, exercise.id);
-  const latest = exerciseLogs[0];
-  const previous = exerciseLogs[1];
-  const latestTopSet = getTopSet(latest);
-  const previousTopSet = getTopSet(previous);
+  const latestTopSet = getTopSet(exerciseLogs[0]);
   const warnings = getMedicalWarnings(exercise, profile.injuries);
   const plateau = detectPlateau(logs, exercise.id);
+  const range = parseRepRange(exercise);
+  const rangeText = `${range.low}-${range.high}`;
+  const loaded = exercise.category === "compound" || exercise.category === "isolation";
 
   if (!latestTopSet) {
-    const starter = getBaseRecommendation(profile, exercise);
+    const starter = getStarterRecommendation(profile, exercise);
     return {
       recommendedWeightKg: starter,
       incrementKg: 0,
+      targetReps: rangeText,
       action: "hold",
-      summary: `Start ${exercise.name} around ${starter} kg and use the first session to set your baseline.`,
+      summary: loaded
+        ? `Start ${exercise.name} light, around ${starter} kg, and find a weight you can lift for ${range.high} reps with 2-3 left in reserve.`
+        : `Use today's ${exercise.name} session to set a baseline.`,
       reasoning: [
-        "No previous log found, so the app is setting a conservative opener from body stats and lift type.",
-        "Log all sets today so the next session can show exact memory-based progression."
+        "No earlier log, so the opener is deliberately light; adjust it by feel on your first sets.",
+        "Log your sets (and how many reps you had left) so the next session can progress from real numbers."
       ],
       warnings
     };
   }
 
-  const repTrend =
-    previousTopSet && latestTopSet.weightKg === previousTopSet.weightKg
-      ? latestTopSet.reps - previousTopSet.reps
-      : 0;
-
-  const readinessLow = metrics.readinessScore < 40;
-  const riskCap = metrics.safeProgressionRangePct <= 2.5;
-  const isCompound = exercise.category === "compound";
-  let increment = 0;
-  let action: ProgressionAdvice["action"] = "hold";
-
-  if (readinessLow) {
-    increment = -roundToStep(latestTopSet.weightKg * 0.05);
-    action = "reduce";
-    warnings.push("Readiness is below 40, so FitOS is steering today toward recovery work or a reduced load.");
-  } else if (warnings.length > 0 || riskCap) {
-    increment = 0;
-    action = "hold";
-  } else if (plateau) {
-    increment = 0;
-    action = "hold";
-    warnings.push(
-      "Plateau flagged: same load has held for 3+ weeks without rep improvement. Try tempo work, a variation, or a deload."
-    );
-  } else if (repTrend >= 2 && metrics.readinessScore >= 70) {
-    increment = isCompound ? 5 : 2.5;
-    action = isCompound ? "increase-large" : "increase-small";
-  } else if (repTrend >= 1 || metrics.readinessScore >= 60) {
-    increment = 2.5;
-    action = "increase-small";
-  }
-
-  const recommendedWeightKg = clamp(roundToStep(latestTopSet.weightKg + increment), 0, 999);
-  const summary =
-    increment > 0
-      ? `Suggested next load: ${recommendedWeightKg} kg for ${exercise.name}.`
-      : increment < 0
-        ? `Suggested recovery load: ${recommendedWeightKg} kg for ${exercise.name}.`
-        : `Hold ${latestTopSet.weightKg} kg on ${exercise.name} and focus on cleaner volume today.`;
-
+  const load = latestTopSet.weightKg;
+  const reps = latestTopSet.reps;
+  const rir = latestTopSet.rir;
+  const nearFailure = rir !== undefined && rir <= 1;
+  const easy = rir !== undefined && rir >= 3;
   const reasoning = [
-    `Last session top set: ${latestTopSet.weightKg} kg x ${latestTopSet.reps}.`,
-    `Readiness ${metrics.readinessScore}/100, stress ${metrics.stressScore}/100, safe jump band ${metrics.safeProgressionRangePct}%.`
+    `Last top set: ${load} kg x ${reps}${rir !== undefined ? ` with ${rir} rep${rir === 1 ? "" : "s"} in reserve` : ""}. Target range ${rangeText} reps.`,
+    `Readiness estimate ${metrics.readinessScore}/100.`
   ];
 
-  if (repTrend > 0) reasoning.push(`Performance trend improved by ${repTrend} rep(s) at the same load.`);
-  if (plateau) reasoning.push("Volume has stalled across recent sessions, so load is capped until momentum returns.");
-  if (warnings.length === 0 && increment === 0) {
-    reasoning.push("Current readiness supports quality volume, but not enough momentum yet for a clean jump.");
+  let increment = 0;
+  let action: ProgressionAdvice["action"] = "hold";
+  let targetReps = `${Math.min(reps + 1, range.high)}`;
+  let summary: string;
+
+  if (metrics.readinessScore < 40) {
+    increment = -progressionIncrement(load, exercise.category, 0.1);
+    if (load + increment < 0) increment = -load;
+    action = "reduce";
+    targetReps = rangeText;
+    warnings.push("Readiness is below 40: a lighter day (about 10% less) or recovery work is the safer choice.");
+    summary = `Take a lighter day: ${roundToStep(load + increment, smallestLoadStep(load, exercise.category))} kg for ${rangeText} easy reps.`;
+  } else if (warnings.length > 0 || metrics.trainingLoadSuitability === "rest" || metrics.trainingLoadSuitability === "recovery") {
+    summary = `Hold ${load} kg on ${exercise.name}; keep every rep pain-free and controlled.`;
+    reasoning.push(warnings.length > 0 ? "A logged injury affects this lift, so the load is not increased." : "Readiness is low, so the load is held.");
+  } else if (plateau) {
+    summary = `Hold ${load} kg and change the stimulus: slower tempo, a variation, or a lighter week.`;
+    warnings.push("Plateau: the same load for 3+ sessions without more reps. Try a tempo change, a variation or a deload.");
+  } else if (!loaded || load <= 0) {
+    summary = `Aim for ${targetReps} reps on ${exercise.name}, or make it harder before adding reps.`;
+  } else if (reps >= range.high && !nearFailure) {
+    const pct = exercise.category === "compound" && easy && metrics.readinessScore >= 75 ? 0.05 : exercise.category === "compound" ? 0.025 : 0.05;
+    const jump = progressionIncrement(load, exercise.category, pct);
+    if (jump / load > MAX_JUMP_SHARE && reps < range.high + 3) {
+      targetReps = `${reps + 1}`;
+      summary = `Stay at ${load} kg and add a rep: the next loadable step (+${jump} kg) would be a ${Math.round((jump / load) * 100)}% jump.`;
+      reasoning.push("Small loads progress by reps first, then by the smallest step once the extra reps are solid.");
+    } else {
+      increment = jump;
+      action = jump / load >= 0.05 ? "increase-large" : "increase-small";
+      targetReps = `${range.low}-${Math.min(range.low + 2, range.high)}`;
+      summary = `Add ${jump} kg: ${roundToStep(load + jump, smallestLoadStep(load, exercise.category))} kg for ${targetReps} reps.`;
+      reasoning.push(`You reached the top of the range (${range.high}), so the load goes up about ${Math.round((jump / load) * 100)}% and reps reset.`);
+    }
+  } else if (nearFailure) {
+    targetReps = `${reps}`;
+    summary = `Repeat ${load} kg x ${reps} and aim to finish with a rep or two in reserve.`;
+    reasoning.push("Your last top set was at or near failure, so FitOS repeats it before adding anything.");
+  } else {
+    summary = `Stay at ${load} kg and aim for ${targetReps} reps; add load once you hit ${range.high}.`;
   }
 
-  return {
-    recommendedWeightKg,
-    incrementKg: increment,
-    action,
-    summary,
-    reasoning,
-    warnings
-  };
+  const step = smallestLoadStep(load, exercise.category);
+  const recommendedWeightKg = clamp(roundToStep(load + increment, step), 0, 999);
+  if (rir === undefined && loaded) reasoning.push("Tip: log how many reps you had left; it makes these suggestions safer.");
+
+  return { recommendedWeightKg, incrementKg: increment, targetReps, action, summary, reasoning, warnings };
 };
+
+/** One-line target for the next session, e.g. "Next: 62.5 kg x 6-8 reps". */
+export const formatTarget = (advice: Pick<ProgressionAdvice, "recommendedWeightKg" | "targetReps">) =>
+  advice.recommendedWeightKg > 0
+    ? `Next: ${advice.recommendedWeightKg} kg x ${advice.targetReps} reps`
+    : `Next: ${advice.targetReps} reps`;
 
 export const buildJumpCheck = (currentWeight: number, targetWeight: number): JumpCheckResult => {
   const percentageJump = ((targetWeight - currentWeight) / currentWeight) * 100;

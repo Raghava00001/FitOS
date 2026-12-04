@@ -22,7 +22,7 @@ export const useExerciseMemory = (exerciseName: string) => {
   const { state, logQuickSet } = useApp();
   const history = useMemo(() => memoryEntriesFor(state.workoutLogs, exerciseName), [state.workoutLogs, exerciseName]);
 
-  const logSet = async (weight: number, reps: number): Promise<ExerciseMemoryEntry> => {
+  const logSet = async (weight: number, reps: number, rir?: number): Promise<ExerciseMemoryEntry> => {
     const exercise = EXERCISES.find((item) => item.name.toLowerCase() === exerciseName.trim().toLowerCase());
     const loggedAt = new Date().toISOString();
     logQuickSet({
@@ -31,7 +31,8 @@ export const useExerciseMemory = (exerciseName: string) => {
       weightKg: weight,
       reps,
       restSeconds: exercise?.restSeconds ?? 90,
-      now: loggedAt
+      now: loggedAt,
+      rir
     });
     return { weight, reps, date: loggedAt };
   };

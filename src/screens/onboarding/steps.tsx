@@ -21,6 +21,13 @@ import {
 } from "./form";
 import { useOnboardingStyles } from "./styles";
 
+const SEX_OPTIONS = ["male", "female", "unsaid"] as const;
+const SEX_LABELS: Record<(typeof SEX_OPTIONS)[number], string> = {
+  male: "Male",
+  female: "Female",
+  unsaid: "Prefer not to say"
+};
+
 export type StepProps = {
   form: OnboardingForm;
   update: <K extends keyof OnboardingForm>(key: K, value: OnboardingForm[K]) => void;
@@ -71,6 +78,7 @@ export const NameGoalStep = ({ form, update }: StepProps) => (
 export const BodySizeStep = ({ form, update }: StepProps) => {
   const styles = useOnboardingStyles();
   return (
+    <>
     <View style={styles.grid}>
       <LabeledInput
         label="Weight (kg)"
@@ -86,7 +94,22 @@ export const BodySizeStep = ({ form, update }: StepProps) => {
         keyboardType="numeric"
         placeholder="e.g. 173"
       />
+      <LabeledInput
+        label="Age"
+        value={form.ageYears}
+        onChangeText={(value) => update("ageYears", value)}
+        keyboardType="numeric"
+        placeholder="e.g. 24"
+      />
     </View>
+    <ChoiceGroup
+      label="Sex (for the calorie equation)"
+      options={SEX_OPTIONS}
+      value={form.sex}
+      onChange={(value) => update("sex", value)}
+      format={(option) => SEX_LABELS[option]}
+    />
+    </>
   );
 };
 
@@ -99,11 +122,12 @@ export const BodyFatStep = ({ form, update }: StepProps) => {
         value={form.bodyFatPct}
         onChangeText={(value) => update("bodyFatPct", value)}
         keyboardType="numeric"
-        placeholder={`Not sure? Leave blank for ${DEFAULT_BODY_FAT_PCT}%`}
+        placeholder="Not sure? Leave it blank"
       />
       <Text style={styles.hint}>
-        Under 12% is athletic, 12-18% lean, 18-25% average and 25%+ a higher body-fat phase. Leave it blank and FitOS
-        uses {DEFAULT_BODY_FAT_PCT}% as an estimate.
+        Only enter a measured value (a DEXA scan, a calibrated scale or skinfold test). Leave it blank and FitOS
+        estimates your calories from your age, height and weight instead; body-fat labels then show as an
+        assumed {DEFAULT_BODY_FAT_PCT}%.
       </Text>
     </>
   );

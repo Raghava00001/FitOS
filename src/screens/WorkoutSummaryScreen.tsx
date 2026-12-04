@@ -54,7 +54,7 @@ export const WorkoutSummaryScreen = ({ route, navigation }: Props) => {
         </View>
         <View style={styles.statRow}>
           <MiniStat label="Readiness" value={`${readiness}/100`} />
-          <MiniStat label="Stress" value={`${stress}/100`} />
+          <MiniStat label="Life strain" value={`${stress}/100`} />
           <MiniStat label="Streak" value={`${streak}`} />
         </View>
       </SectionCard>

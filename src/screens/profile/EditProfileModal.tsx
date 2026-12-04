@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, View } from "react-native";
 import { GhostButton, LabeledInput, OptionChip, PrimaryButton } from "../../components/ui";
 import { useApp } from "../../store/AppContext";
-import type { FitnessGoal } from "../../types";
+import type { BiologicalSex, FitnessGoal } from "../../types";
 import { GOAL_OPTIONS, parseProfileEdit } from "./helpers";
 import { useProfileStyles } from "./styles";
 
@@ -21,6 +21,9 @@ export const EditProfileModal = ({ visible, onClose, onSaved }: Props) => {
   const [height, setHeight] = useState("");
   const [sleepHours, setSleepHours] = useState("");
   const [workHours, setWorkHours] = useState("");
+  const [age, setAge] = useState("");
+  const [bodyFat, setBodyFat] = useState("");
+  const [sex, setSex] = useState<BiologicalSex | "unsaid">("unsaid");
   const [goal, setGoal] = useState<FitnessGoal>("lean body");
   const [remindersOn, setRemindersOn] = useState(true);
   const [error, setError] = useState("");
@@ -32,13 +35,16 @@ export const EditProfileModal = ({ visible, onClose, onSaved }: Props) => {
     setHeight(`${profile.heightCm}`);
     setSleepHours(`${profile.sleepHours}`);
     setWorkHours(`${profile.workHoursPerDay}`);
+    setAge(profile.ageYears ? `${profile.ageYears}` : "");
+    setBodyFat(profile.bodyFatMeasured === false ? "" : `${profile.bodyFatPct}`);
+    setSex(profile.sex ?? "unsaid");
     setGoal(GOAL_OPTIONS.some((option) => option.value === profile.primaryGoal) ? profile.primaryGoal : "lean body");
     setRemindersOn(profile.reminderMode !== "off");
     setError("");
   }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = () => {
-    const result = parseProfileEdit({ weight, height, sleepHours, workHours, goal, remindersOn });
+    const result = parseProfileEdit({ weight, height, sleepHours, workHours, goal, remindersOn, age, bodyFat, sex });
     if (!result.ok) {
       setError(result.error);
       return;
@@ -61,6 +67,24 @@ export const EditProfileModal = ({ visible, onClose, onSaved }: Props) => {
             <View style={styles.modalGrid}>
               <LabeledInput label="Sleep hours" value={sleepHours} onChangeText={setSleepHours} keyboardType="numeric" />
               <LabeledInput label="Work hours / day" value={workHours} onChangeText={setWorkHours} keyboardType="numeric" />
+            </View>
+            <View style={styles.modalGrid}>
+              <LabeledInput label="Age" value={age} onChangeText={setAge} keyboardType="numeric" />
+              <LabeledInput
+                label="Body fat % (measured)"
+                value={bodyFat}
+                onChangeText={setBodyFat}
+                keyboardType="numeric"
+                placeholder="Leave blank if unknown"
+              />
+            </View>
+            <View style={styles.goalGroup}>
+              <Text style={styles.goalLabel}>Sex (for the calorie equation)</Text>
+              <View style={styles.chips}>
+                <OptionChip label="Male" selected={sex === "male"} onPress={() => setSex("male")} />
+                <OptionChip label="Female" selected={sex === "female"} onPress={() => setSex("female")} />
+                <OptionChip label="Prefer not to say" selected={sex === "unsaid"} onPress={() => setSex("unsaid")} />
+              </View>
             </View>
             <View style={styles.goalGroup}>
               <Text style={styles.goalLabel}>Goal</Text>

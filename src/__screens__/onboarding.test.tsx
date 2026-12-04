@@ -16,6 +16,8 @@ test("onboarding blocks missing answers and saves exactly what was typed", async
   expect(screen.getByText("Enter a body weight between 25 and 350 kg.")).toBeTruthy();
   await fireEvent.changeText(screen.getByPlaceholderText("e.g. 72"), "72,5");
   await fireEvent.changeText(screen.getByPlaceholderText("e.g. 173"), "173");
+  await fireEvent.changeText(screen.getByPlaceholderText("e.g. 24"), "24");
+  await fireEvent.press(screen.getByText("Male"));
   await next();
 
   // Step 3: body fat left blank (optional).
@@ -31,6 +33,15 @@ test("onboarding blocks missing answers and saves exactly what was typed", async
 
   await waitFor(async () => {
     const saved = await savedState();
-    expect(saved?.profile).toMatchObject({ name: "Ravi", weightKg: 72.5, heightCm: 173, bodyFatPct: 20, workHoursPerDay: 0 });
+    expect(saved?.profile).toMatchObject({
+      name: "Ravi",
+      weightKg: 72.5,
+      heightCm: 173,
+      ageYears: 24,
+      sex: "male",
+      bodyFatPct: 20,
+      bodyFatMeasured: false,
+      workHoursPerDay: 0
+    });
   });
 });

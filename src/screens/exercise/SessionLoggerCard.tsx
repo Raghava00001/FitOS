@@ -22,7 +22,8 @@ export type SessionLoggerProps = {
 const SET_FIELDS: Array<{ field: keyof DraftSet; label: string }> = [
   { field: "weightKg", label: "kg" },
   { field: "reps", label: "reps" },
-  { field: "restSeconds", label: "rest" }
+  { field: "restSeconds", label: "rest" },
+  { field: "rir", label: "left" }
 ];
 
 export const SessionLoggerCard = ({
@@ -43,7 +44,7 @@ export const SessionLoggerCard = ({
   return (
     <SectionCard
       title="Full session logger"
-      subtitle="Log every set with weight, reps and rest, then save the session."
+      subtitle={"Log weight, reps and rest for each set. \"Left\" is how many more clean reps you had (optional); it keeps load jumps safe."}
       accent={palette.lime}
     >
       <View style={styles.setTable}>

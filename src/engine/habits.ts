@@ -75,7 +75,7 @@ export const generateProgressBotMessage = (
       : `Readiness is ${metrics.readinessScore}/100, so today can support ${
           metrics.trainingLoadSuitability === "high" ? "a strong progression session" : "controlled productive work"
         }.`,
-    `Stress is ${metrics.stressScore}/100 and recovery potential is ${metrics.recoveryPotential}/100.`,
+    `Life strain is ${metrics.stressScore}/100 and recovery potential is ${metrics.recoveryPotential}/100.`,
     `Habit execution today: ${completedTodayHabits}/${totalTodayHabits} reminders completed.`
   ];
 

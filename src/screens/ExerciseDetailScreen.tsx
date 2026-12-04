@@ -6,13 +6,13 @@ import { ExerciseDemo } from "../components/ExerciseDemo";
 import { SetLogger } from "../components/SetLogger";
 import { GhostButton, LabeledInput, MiniStat, PrimaryButton, SectionCard } from "../components/ui";
 import { EXERCISES } from "../data/exercises";
-import { formatShortDate, getExerciseById, getExerciseLogs, recommendProgression } from "../engine/fitness";
+import { formatShortDate, formatTarget, getExerciseById, getExerciseLogs, recommendProgression } from "../engine/fitness";
 import { useExerciseMemory } from "../hooks/useExerciseMemory";
 import type { ExerciseStackParamList } from "../navigation/types";
 import { useApp } from "../store/AppContext";
 import { radius, spacing } from "../theme";
 import type { LoggedSet } from "../types";
-import { buildTrendPoints, countLoggedDays, dedupeMemoryHistory, DraftSet, makeDrafts } from "./exercise/helpers";
+import { buildTrendPoints, countLoggedDays, dedupeMemoryHistory, DraftSet, makeDrafts, parseRir } from "./exercise/helpers";
 import { SessionLoggerCard } from "./exercise/SessionLoggerCard";
 import { useWorkoutTimers } from "./exercise/useWorkoutTimers";
 
@@ -96,7 +96,7 @@ export const ExerciseDetailScreen = ({ route, navigation }: Props) => {
       return;
     }
     if (lastLog) {
-      setDraftSets(lastLog.sets.map((s) => ({ reps: `${s.reps}`, weightKg: `${s.weightKg}`, restSeconds: `${s.restSeconds}` })));
+      setDraftSets(lastLog.sets.map((s) => ({ reps: `${s.reps}`, weightKg: `${s.weightKg}`, restSeconds: `${s.restSeconds}`, rir: "" })));
       return;
     }
     setDraftSets(makeDrafts(advice?.recommendedWeightKg ?? 20, exercise.restSeconds));
@@ -122,7 +122,8 @@ export const ExerciseDetailScreen = ({ route, navigation }: Props) => {
       reps: Number(s.reps) || 0,
       weightKg: Number(s.weightKg) || 0,
       restSeconds: Number(s.restSeconds) || exercise.restSeconds,
-      durationSeconds: 40
+      durationSeconds: 40,
+      ...(parseRir(s.rir) !== undefined ? { rir: parseRir(s.rir) } : {})
     }));
     if (!sets.some((s) => s.reps > 0 && Number.isFinite(s.weightKg))) {
       setActionNote("Add at least one valid set.");
@@ -145,7 +146,8 @@ export const ExerciseDetailScreen = ({ route, navigation }: Props) => {
       {
         reps: quickReps || "8",
         weightKg: quickWeight || `${advice?.recommendedWeightKg ?? 20}`,
-        restSeconds: `${exercise.restSeconds}`
+        restSeconds: `${exercise.restSeconds}`,
+        rir: ""
       }
     ]);
     setActionNote(`Added set ${draftSets.length + 1} for ${exercise.name}.`);
@@ -204,7 +206,7 @@ export const ExerciseDetailScreen = ({ route, navigation }: Props) => {
 
       {advice ? (
         <SectionCard title="Coach guardrails" subtitle={advice.summary} accent={palette.red}>
-          <Text style={styles.adviceValue}>Suggested load: {advice.recommendedWeightKg} kg</Text>
+          <Text style={styles.adviceValue}>{formatTarget(advice)}</Text>
           {advice.reasoning.slice(0, 2).map((r) => <Text key={r} style={styles.copy}>- {r}</Text>)}
           {advice.warnings.slice(0, 2).map((w) => <Text key={w} style={[styles.copy, styles.warningCopy]}>Warning: {w}</Text>)}
         </SectionCard>

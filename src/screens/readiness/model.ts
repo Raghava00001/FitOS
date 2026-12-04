@@ -125,7 +125,7 @@ export const buildReadinessFactors = (
         ]
       : []),
     {
-      label: "Stress",
+      label: "Life strain",
       value: stress,
       hint: "lower is better",
       tone: stress <= 30 ? "good" : stress <= 60 ? "caution" : "bad",

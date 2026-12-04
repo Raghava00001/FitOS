@@ -20,7 +20,7 @@ test("formatDuration pads and clamps", () => {
 test("makeDrafts builds three independent sets", () => {
   const drafts = makeDrafts(60, 90, 5);
   assert.equal(drafts.length, 3);
-  assert.deepEqual(drafts[0], { reps: "5", weightKg: "60", restSeconds: "90" });
+  assert.deepEqual(drafts[0], { reps: "5", weightKg: "60", restSeconds: "90", rir: "" });
   drafts[0].reps = "1";
   assert.equal(drafts[1].reps, "5");
 });

@@ -42,13 +42,25 @@ export const FuelPanel = () => {
   if (!profile) return null;
 
   return (
-    <SectionCard title="Diet, groceries and supplements" subtitle="Your calories, macros, shopping list and support stack.">
+    <SectionCard title="Diet, groceries and supplements" subtitle="Estimated calories and macros, a shopping list, and evidence-backed supplements.">
       {dietPlan ? (
         <>
           <View style={styles.metricRow}>
             <MiniStat label="Calories" value={`${dietPlan.calories}`} />
             <MiniStat label="Protein" value={`${dietPlan.protein} g`} />
             <MiniStat label="Carbs" value={`${dietPlan.carbs} g`} />
+            <MiniStat label="Fat" value={`${dietPlan.fats} g`} />
+          </View>
+          <View style={styles.panel}>
+            <Text style={styles.cardTitle}>How these numbers are worked out</Text>
+            <Text style={styles.copy}>
+              Resting {dietPlan.bmr} kcal - maintenance {dietPlan.maintenanceCalories} kcal - target {dietPlan.calories} kcal
+            </Text>
+            {dietPlan.basis.map((line) => (
+              <Text key={line} style={styles.copy}>
+                - {line}
+              </Text>
+            ))}
           </View>
           <View style={styles.groceryWrap}>
             {dietPlan.groceryList.map((item) => (

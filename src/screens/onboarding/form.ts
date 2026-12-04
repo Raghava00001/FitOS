@@ -3,6 +3,7 @@
 import { firstProfileError, readNumber } from "../../engine/profileInput";
 import type {
   ActivityLevel,
+  BiologicalSex,
   FitnessGoal,
   FoodPreference,
   LifestyleStress,
@@ -54,6 +55,8 @@ export type OnboardingForm = {
   primarySport: SportType;
   weightKg: string;
   heightCm: string;
+  ageYears: string;
+  sex: BiologicalSex | "unsaid";
   bodyFatPct: string;
   sleepHours: string;
   sleepQuality: 1 | 2 | 3 | 4 | 5;
@@ -79,6 +82,8 @@ export const INITIAL_FORM: OnboardingForm = {
   primarySport: "running",
   weightKg: "",
   heightCm: "",
+  ageYears: "",
+  sex: "unsaid",
   bodyFatPct: "",
   sleepHours: "7",
   sleepQuality: 3,
@@ -100,8 +105,8 @@ export const INITIAL_FORM: OnboardingForm = {
 
 export const STEPS = [
   { title: "Name and goal", subtitle: "Tell FitOS who you are and what you're training for." },
-  { title: "Weight and height", subtitle: "Used for BMI, readiness and starting weights." },
-  { title: "Body fat", subtitle: "Used for body-composition labels and your protein target." },
+  { title: "Body basics", subtitle: "Used for your calorie estimate, BMI and starting weights." },
+  { title: "Body fat", subtitle: "Optional. A measured value sharpens your calorie estimate." },
   { title: "Sleep and work", subtitle: "Used for your stress and recovery scores." },
   { title: "Stress and lifestyle", subtitle: "These set how hard FitOS lets you push on a given day." },
   { title: "Injuries and medical notes", subtitle: "FitOS steers loads and exercises away from flagged areas." },
@@ -114,7 +119,7 @@ export const TOTAL_STEPS = STEPS.length;
 export const validateStep = (step: number, form: OnboardingForm): string | null => {
   switch (step) {
     case 1:
-      return firstProfileError({ weightKg: form.weightKg, heightCm: form.heightCm });
+      return firstProfileError({ weightKg: form.weightKg, heightCm: form.heightCm, ageYears: form.ageYears });
     case 2:
       return form.bodyFatPct.trim() === "" ? null : firstProfileError({ bodyFatPct: form.bodyFatPct });
     case 3:
@@ -144,7 +149,10 @@ export const buildProfile = (form: OnboardingForm): UserProfile => ({
   email: "",
   weightKg: oneDecimal(form.weightKg),
   heightCm: Math.round(readNumber(form.heightCm)),
+  ageYears: Math.round(readNumber(form.ageYears)),
+  sex: form.sex === "unsaid" ? undefined : form.sex,
   bodyFatPct: form.bodyFatPct.trim() === "" ? DEFAULT_BODY_FAT_PCT : oneDecimal(form.bodyFatPct),
+  bodyFatMeasured: form.bodyFatPct.trim() !== "",
   sleepHours: oneDecimal(form.sleepHours),
   sleepQuality: form.sleepQuality,
   workHoursPerDay: oneDecimal(form.workHoursPerDay),

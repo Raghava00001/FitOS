@@ -1,7 +1,7 @@
 // Pure helpers for the Profile screen, kept free of React so they can be unit tested.
 import { toLocalDayKey } from "../../engine/dates";
 import { firstProfileError, readNumber } from "../../engine/profileInput";
-import type { FitnessGoal, ReminderMode } from "../../types";
+import type { BiologicalSex, FitnessGoal, ReminderMode } from "../../types";
 
 export type ProfileMode = "overview" | "body" | "fuel" | "reports" | "history" | "backup";
 
@@ -84,6 +84,10 @@ export type ProfileEditFields = {
   workHours: string;
   goal: FitnessGoal;
   remindersOn: boolean;
+  /** Optional fields: blank leaves age unset and marks body fat as not measured. */
+  age?: string;
+  bodyFat?: string;
+  sex?: BiologicalSex | "unsaid";
 };
 
 export type ProfileEditResult =
@@ -96,6 +100,10 @@ export type ProfileEditResult =
         workHoursPerDay: number;
         primaryGoal: FitnessGoal;
         reminderMode: ReminderMode;
+        ageYears?: number;
+        sex?: BiologicalSex;
+        bodyFatPct?: number;
+        bodyFatMeasured?: boolean;
       };
     }
   | { ok: false; error: string };
@@ -108,6 +116,13 @@ export const parseProfileEdit = (fields: ProfileEditFields): ProfileEditResult =
     workHoursPerDay: fields.workHours
   });
   if (error) return { ok: false, error };
+  const age = fields.age?.trim() ?? "";
+  const bodyFat = fields.bodyFat?.trim();
+  const optionalError = firstProfileError({
+    ...(age ? { ageYears: age } : {}),
+    ...(bodyFat ? { bodyFatPct: bodyFat } : {})
+  });
+  if (optionalError) return { ok: false, error: optionalError };
   const num = (raw: string) => Math.round(readNumber(raw) * 10) / 10;
 
   return {
@@ -118,7 +133,14 @@ export const parseProfileEdit = (fields: ProfileEditFields): ProfileEditResult =
       sleepHours: num(fields.sleepHours),
       workHoursPerDay: num(fields.workHours),
       primaryGoal: fields.goal,
-      reminderMode: fields.remindersOn ? "notifications" : "off"
+      reminderMode: fields.remindersOn ? "notifications" : "off",
+      ...(fields.age !== undefined ? { ageYears: age ? Math.round(readNumber(age)) : undefined } : {}),
+      ...(fields.sex !== undefined ? { sex: fields.sex === "unsaid" ? undefined : fields.sex } : {}),
+      ...(bodyFat !== undefined
+        ? bodyFat
+          ? { bodyFatPct: num(bodyFat), bodyFatMeasured: true }
+          : { bodyFatMeasured: false }
+        : {})
     }
   };
 };

@@ -7,6 +7,15 @@ export type DraftSet = {
   reps: string;
   weightKg: string;
   restSeconds: string;
+  /** Reps in reserve, optional: blank means not recorded. */
+  rir: string;
+};
+
+/** Parses an optional reps-in-reserve entry: blank or junk is undefined, otherwise 0-10. */
+export const parseRir = (raw: string | undefined) => {
+  const value = Number((raw ?? "").trim());
+  if (!raw || raw.trim() === "" || !Number.isFinite(value) || value < 0) return undefined;
+  return Math.min(10, Math.round(value));
 };
 
 export type DashboardMode = "today" | "train" | "plan";
@@ -34,7 +43,8 @@ export const makeDrafts = (weightKg: number, restSeconds: number, reps = 8): Dra
   Array.from({ length: 3 }, () => ({
     reps: `${reps}`,
     weightKg: `${weightKg}`,
-    restSeconds: `${restSeconds}`
+    restSeconds: `${restSeconds}`,
+    rir: ""
   }));
 
 /** mm:ss, clamped at zero. */

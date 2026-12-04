@@ -66,6 +66,7 @@ type AppContextValue = {
     reps: number;
     restSeconds: number;
     now: string;
+    rir?: number;
   }) => void;
   completeHabitSlot: (habitId: string, slot: string) => void;
   undoHabitSlot: (habitId: string, slot: string) => void;
@@ -210,15 +211,9 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     );
   }, [state.profile, state.workoutLogs, state.habits, todayCheckIn]);
 
-  const dietPlan = useMemo(() => {
-    if (!state.profile || !metrics) return null;
-    return generateDietPlan(state.profile, metrics);
-  }, [state.profile, metrics]);
+  const dietPlan = useMemo(() => (state.profile ? generateDietPlan(state.profile) : null), [state.profile]);
 
-  const supplementPlan = useMemo(() => {
-    if (!state.profile || !metrics) return [];
-    return recommendSupplements(state.profile, metrics);
-  }, [state.profile, metrics]);
+  const supplementPlan = useMemo(() => (state.profile ? recommendSupplements(state.profile) : []), [state.profile]);
 
   const savedPlans = useMemo(() => {
     if (!state.profile || !metrics) return [];

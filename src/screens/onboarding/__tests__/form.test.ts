@@ -3,11 +3,13 @@ import assert from "node:assert/strict";
 import { parseProfileNumber } from "../../../engine/profileInput";
 import { buildProfile, DEFAULT_BODY_FAT_PCT, firstInvalidStep, INITIAL_FORM, OnboardingForm, validateStep } from "../form";
 
-const filled: OnboardingForm = { ...INITIAL_FORM, name: "  Ravi ", weightKg: "72,5", heightCm: "173" };
+const filled: OnboardingForm = { ...INITIAL_FORM, name: "  Ravi ", weightKg: "72,5", heightCm: "173", ageYears: "24", sex: "male" };
 
 test("weight and height must be entered before moving on", () => {
   assert.match(validateStep(1, INITIAL_FORM) ?? "", /body weight/);
   assert.match(validateStep(1, { ...filled, heightCm: "17" }) ?? "", /height/);
+  assert.match(validateStep(1, { ...filled, ageYears: "" }) ?? "", /age/);
+  assert.match(validateStep(1, { ...filled, ageYears: "9" }) ?? "", /age/);
   assert.equal(validateStep(1, filled), null);
 });
 

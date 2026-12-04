@@ -73,7 +73,8 @@ test("a bad night and heavy soreness lower today's readiness versus the usual pr
   assert.equal(usual.usesCheckIn, false);
   assert.equal(rough.usesCheckIn, true);
   assert.ok(rough.readinessScore < usual.readinessScore - 20);
-  assert.ok(rough.stressScore > usual.stressScore);
+  // Sleep counts once, in readiness; life strain only covers stress from outside training.
+  assert.equal(rough.stressScore, usual.stressScore);
 });
 
 test("saved check-ins load cleaned, and old saves without them still load", () => {

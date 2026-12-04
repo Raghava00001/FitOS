@@ -4,7 +4,7 @@ import { Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { GhostButton, LabeledInput, MiniStat, PrimaryButton, SectionCard } from "../../components/ui";
 import { localDateKey } from "../../engine/dates";
-import { buildJumpCheck, formatShortDate } from "../../engine/fitness";
+import { buildJumpCheck, formatShortDate, formatTarget } from "../../engine/fitness";
 import type { ExerciseMemoryEntry } from "../../hooks/useExerciseMemory";
 import { useApp } from "../../store/AppContext";
 import type { ProgressionAdvice } from "../../types";
@@ -162,7 +162,7 @@ const CoachGuardrailsCard = ({ advice }: { advice: ProgressionAdvice | null }) =
     >
       {advice ? (
         <View style={styles.coachPanel}>
-          <Text style={styles.dashboardValue}>Suggested load: {advice.recommendedWeightKg} kg</Text>
+          <Text style={styles.dashboardValue}>{formatTarget(advice)}</Text>
           <Text style={styles.copy}>{advice.summary}</Text>
           {advice.reasoning.slice(0, 2).map((item) => (
             <Text key={item} style={styles.copy}>- {item}</Text>

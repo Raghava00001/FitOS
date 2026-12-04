@@ -72,12 +72,19 @@ export interface MedicalFlag {
   note: string;
 }
 
+export type BiologicalSex = "male" | "female";
+
 export interface UserProfile {
   name: string;
   email: string;
   weightKg: number;
   heightCm: number;
   bodyFatPct: number;
+  /** False when the user skipped body fat and FitOS filled in a default. Missing on older profiles. */
+  bodyFatMeasured?: boolean;
+  /** Optional; with sex, enables the Mifflin-St Jeor energy estimate. */
+  ageYears?: number;
+  sex?: BiologicalSex;
   sleepHours: number;
   sleepQuality: 1 | 2 | 3 | 4 | 5;
   workHoursPerDay: number;
@@ -121,6 +128,8 @@ export interface LoggedSet {
   weightKg: number;
   restSeconds: number;
   durationSeconds: number;
+  /** Reps in reserve: how many more clean reps were left (0 = none). Optional; guides progression. */
+  rir?: number;
   /** When this set was logged, for sets added one at a time; otherwise the log's date applies. */
   loggedAt?: string;
 }
@@ -188,6 +197,12 @@ export interface DietPlan {
   protein: number;
   carbs: number;
   fats: number;
+  /** Estimated resting energy, kcal/day. */
+  bmr: number;
+  /** Estimated maintenance energy (BMR x activity factor), kcal/day. */
+  maintenanceCalories: number;
+  /** Plain-language notes on how each number was worked out, with sources. */
+  basis: string[];
   style: string;
   meals: DietMeal[];
   groceryList: string[];
@@ -232,6 +247,8 @@ export interface DerivedMetrics {
 export interface ProgressionAdvice {
   recommendedWeightKg: number;
   incrementKg: number;
+  /** Rep target for the next session, e.g. "9" or "6-8". */
+  targetReps: string;
   action: "hold" | "increase-small" | "increase-large" | "reduce";
   summary: string;
   reasoning: string[];
