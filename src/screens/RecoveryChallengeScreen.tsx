@@ -31,6 +31,12 @@ export const RecoveryChallengeScreen = ({ navigation }: Props) => {
   const [photoCaptured, setPhotoCaptured] = useState(false);
   const [captureCount, setCaptureCount] = useState(0);
   const cameraRef = useRef<CameraView>(null);
+  // Guards against a double tap taking two photos, and clears the hand-off timer on leave.
+  const capturingRef = useRef(false);
+  const confirmTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (confirmTimerRef.current) clearTimeout(confirmTimerRef.current);
+  }, []);
 
   // Pulse animation for the capture button
   const pulse = useRef(new Animated.Value(1)).current;
@@ -49,18 +55,21 @@ export const RecoveryChallengeScreen = ({ navigation }: Props) => {
   const challenge = state.activeChallenge;
 
   const handleCapture = async () => {
-    if (!cameraRef.current) return;
+    if (!cameraRef.current || capturingRef.current) return;
+    capturingRef.current = true;
     try {
       // Take the photo as local proof; nothing is uploaded.
       await cameraRef.current.takePictureAsync({ quality: 0.4, skipProcessing: true });
       setCaptureCount((c) => c + 1);
       setPhotoCaptured(true);
       // Brief delay so user sees feedback, then move to confirm step
-      setTimeout(() => setStep("confirm"), 800);
+      confirmTimerRef.current = setTimeout(() => setStep("confirm"), 800);
     } catch {
       // Camera can fail in simulators, so still allow progression.
       setPhotoCaptured(true);
-      setTimeout(() => setStep("confirm"), 400);
+      confirmTimerRef.current = setTimeout(() => setStep("confirm"), 400);
+    } finally {
+      capturingRef.current = false;
     }
   };
 
@@ -209,6 +218,9 @@ export const RecoveryChallengeScreen = ({ navigation }: Props) => {
           <View style={styles.cameraTopBar}>
             <Pressable
               onPress={() => setStep("brief")}
+              accessibilityRole="button"
+              accessibilityLabel="Back to the challenge"
+              hitSlop={8}
               style={styles.cameraBackBtn}
             >
               <Ionicons name="arrow-back" size={24} color="#fff" />
@@ -216,6 +228,9 @@ export const RecoveryChallengeScreen = ({ navigation }: Props) => {
             <Text style={styles.cameraTitle}>{challenge.title}</Text>
             <Pressable
               onPress={() => setFacing((f) => (f === "back" ? "front" : "back"))}
+              accessibilityRole="button"
+              accessibilityLabel="Switch camera"
+              hitSlop={8}
               style={styles.cameraFlipBtn}
             >
               <Ionicons name="camera-reverse-outline" size={24} color="#fff" />
@@ -240,6 +255,9 @@ export const RecoveryChallengeScreen = ({ navigation }: Props) => {
             <Animated.View style={{ transform: [{ scale: pulse }] }}>
               <Pressable
                 onPress={() => void handleCapture()}
+                disabled={photoCaptured}
+                accessibilityRole="button"
+                accessibilityLabel={photoCaptured ? "Photo taken" : "Take photo"}
                 style={({ pressed }) => [
                   styles.captureBtn,
                   pressed && { opacity: 0.8, transform: [{ scale: 0.94 }] },

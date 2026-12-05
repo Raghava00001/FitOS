@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Linking, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { LineChart } from "react-native-chart-kit";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -47,6 +47,10 @@ export const ExerciseDetailScreen = ({ route, navigation }: Props) => {
   const [quickWeight, setQuickWeight] = useState("");
   const [quickReps, setQuickReps] = useState("8");
   const [quickLogged, setQuickLogged] = useState(false);
+  const loggedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (loggedTimerRef.current) clearTimeout(loggedTimerRef.current);
+  }, []);
   const [quickRir, setQuickRir] = useState<number | undefined>(undefined);
   const [actionNote, setActionNote] = useState("Review the last set and PR, then log your working sets.");
   const [draftSets, setDraftSets] = useState<DraftSet[]>(makeDrafts(20, 90));
@@ -117,7 +121,8 @@ export const ExerciseDetailScreen = ({ route, navigation }: Props) => {
     timers.startRest(recommendedRest, false);
     setQuickLogged(true);
     setActionNote(`Logged ${exercise.name}: ${w} kg x ${r}. Memory updated.`);
-    setTimeout(() => setQuickLogged(false), 1600);
+    if (loggedTimerRef.current) clearTimeout(loggedTimerRef.current);
+    loggedTimerRef.current = setTimeout(() => setQuickLogged(false), 1600);
   };
 
   const saveWorkout = async () => {

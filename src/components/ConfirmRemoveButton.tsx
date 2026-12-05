@@ -52,6 +52,7 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       borderRadius: radius.md,
       borderWidth: 1,
       borderColor: palette.line,
+      backgroundColor: palette.panelMuted,
       alignItems: "center",
       justifyContent: "center"
     },

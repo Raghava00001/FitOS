@@ -222,6 +222,8 @@ export const OptionChip = ({
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
       android_ripple={{ color: `${palette.orange}18` }}
       style={({ pressed }) => [
         styles.chip,
@@ -262,6 +264,7 @@ export const LabeledInput = ({
         placeholderTextColor={palette.textMuted}
         keyboardType={keyboardType}
         multiline={multiline}
+        accessibilityLabel={label || placeholder}
         style={[styles.input, multiline ? styles.multilineInput : null]}
       />
     </View>
@@ -283,6 +286,8 @@ export const PrimaryButton = ({
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
       android_ripple={{ color: `${palette.buttonTextOnAccent}18` }}
       style={({ pressed }) => [styles.button, pressed ? styles.buttonPressed : null, { backgroundColor: tone ?? palette.orange }]}
     >
@@ -304,6 +309,8 @@ export const GhostButton = ({
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
       android_ripple={{ color: `${palette.text}12` }}
       style={({ pressed }) => [styles.ghostButton, pressed ? styles.ghostButtonPressed : null]}
     >

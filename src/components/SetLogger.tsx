@@ -107,6 +107,8 @@ export function SetLogger({ exerciseName }: { exerciseName: string }) {
 
       <Pressable
         onPress={handleLog}
+        accessibilityRole="button"
+        accessibilityLabel={logged ? "Set logged" : "Log this set"}
         style={({ pressed }) => [
           styles.button,
           logged ? styles.buttonLogged : null,
@@ -193,7 +195,7 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       backgroundColor: palette.orange
     },
     buttonLogged: {
-      backgroundColor: "#16a34a"
+      backgroundColor: palette.lime
     },
     buttonPressed: {
       opacity: 0.92,

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { OptionChip, ScreenHero } from "../components/ui";
@@ -36,6 +36,10 @@ export const ExerciseScreen = ({ navigation }: Props) => {
   const [quickWeight, setQuickWeight] = useState("");
   const [quickReps, setQuickReps] = useState("8");
   const [quickLogged, setQuickLogged] = useState(false);
+  const loggedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (loggedTimerRef.current) clearTimeout(loggedTimerRef.current);
+  }, []);
   const [quickRir, setQuickRir] = useState<number | undefined>(undefined);
   const [actionNote, setActionNote] = useState<string | null>(null);
 
@@ -109,7 +113,8 @@ export const ExerciseScreen = ({ navigation }: Props) => {
     setQuickRir(undefined);
     setQuickLogged(true);
     setActionNote(`Logged ${exercise.name}: ${weight} kg x ${reps}. Memory updated for your next session.`);
-    setTimeout(() => setQuickLogged(false), 1600);
+    if (loggedTimerRef.current) clearTimeout(loggedTimerRef.current);
+    loggedTimerRef.current = setTimeout(() => setQuickLogged(false), 1600);
   };
 
   return (
