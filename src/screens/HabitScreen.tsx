@@ -5,6 +5,7 @@ import { useApp } from "../store/AppContext";
 import { getBrokenHabits, normalizeHabitForToday } from "../engine/habits";
 import { SectionCard, GhostButton, OptionChip, PrimaryButton, ScreenHero } from "../components/ui";
 import { HabitHeatmap } from "../components/HabitHeatmap";
+import { ConfirmRemoveButton } from "../components/ConfirmRemoveButton";
 import { radius, spacing } from "../theme";
 import type { Habit, HabitCategory } from "../types";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -59,7 +60,7 @@ const parseSlots = (raw: string): string[] | null => {
 type Props = NativeStackScreenProps<ProgressStackParamList, "Habits">;
 
 export const HabitScreen = ({ navigation }: Props) => {
-  const { state, palette, completeHabitSlot, undoHabitSlot, addHabit, drawChallenge } = useApp();
+  const { state, palette, completeHabitSlot, undoHabitSlot, addHabit, removeHabit, drawChallenge } = useApp();
   const styles = useMemo(() => createStyles(palette), [palette]);
 
   const habits = state.habits.map((habit) => normalizeHabitForToday(habit));
@@ -180,6 +181,7 @@ export const HabitScreen = ({ navigation }: Props) => {
                   </Text>
                 </View>
               </View>
+              <ConfirmRemoveButton itemLabel={`the ${habit.name} habit`} onConfirm={() => removeHabit(habit.id)} />
             </View>
 
             <View style={styles.slotGrid}>
@@ -229,7 +231,7 @@ export const HabitScreen = ({ navigation }: Props) => {
         subtitle="Add a simple repeating habit to your daily list."
         accent={palette.teal}
       >
-        <QuickAddHabit onAdd={addHabit} palette={palette} />
+        <QuickAddHabit onAdd={addHabit} palette={palette} existingNames={habits.map((habit) => habit.name.trim().toLowerCase())} />
       </SectionCard>
     </ScrollView>
   );
@@ -239,9 +241,11 @@ export const HabitScreen = ({ navigation }: Props) => {
 const QuickAddHabit = ({
   onAdd,
   palette,
+  existingNames,
 }: {
   onAdd: (h: Pick<Habit, "name" | "category" | "timeSlots">) => void;
   palette: ReturnType<typeof useApp>["palette"];
+  existingNames: string[];
 }) => {
   const [name, setName] = React.useState("");
   const [category, setCategory] = React.useState<HabitCategory>("Custom");
@@ -259,6 +263,14 @@ const QuickAddHabit = ({
     const trimmed = name.trim();
     if (!trimmed) {
       setFeedback({ tone: "error", text: "Give the habit a name first." });
+      return;
+    }
+    if (trimmed.length > 40) {
+      setFeedback({ tone: "error", text: "Keep the name under 40 characters." });
+      return;
+    }
+    if (existingNames.includes(trimmed.toLowerCase())) {
+      setFeedback({ tone: "error", text: `You already track ${trimmed}.` });
       return;
     }
     const timeSlots = parseSlots(slotText);

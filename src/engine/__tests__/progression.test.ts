@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { EXERCISES } from "../../data/exercises";
 import { localDateKey, shiftDayKey } from "../dates";
 import {
+  buildJumpCheck,
   calculateStressScore,
+  MAX_PATH_STEPS,
   deriveMetrics,
   describeReadinessRules,
   READINESS_WEIGHTS,
@@ -153,4 +155,22 @@ test("the readiness explanation is built from the same weights the score uses", 
   const text = describeReadinessRules().join(" ");
   assert.match(text, new RegExp(`Starts at ${READINESS_WEIGHTS.base}`));
   assert.match(text, /not a medical or physiological measurement/);
+});
+
+test("the target path moves in steps of about 5%, never a 50% leap on a light load", () => {
+  const light = buildJumpCheck(5, 10);
+  for (let i = 1; i < light.steps.length; i += 1) {
+    assert.ok(light.steps[i] - light.steps[i - 1] <= 1, `${light.steps[i - 1]} -> ${light.steps[i]}`);
+  }
+  assert.equal(light.steps.at(-1), 10);
+  const heavy = buildJumpCheck(100, 120);
+  assert.deepEqual(heavy.steps, [100, 105, 110, 115, 120]);
+  assert.equal(heavy.risk, "high");
+  assert.match(heavy.summary, /about 4 steps/);
+});
+
+test("a target that is far away asks for a nearer goal instead of a huge list", () => {
+  const far = buildJumpCheck(20, 200);
+  assert.ok(far.steps.length <= MAX_PATH_STEPS + 1);
+  assert.match(far.summary, /set a nearer target/);
 });

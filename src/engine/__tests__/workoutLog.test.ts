@@ -94,3 +94,32 @@ test("typed sets accept commas and bodyweight, and refuse impossible numbers", (
   assert.equal(parseSetInput("", "8").ok, false);
   assert.equal(parseSetInput("abc", "8").ok, false);
 });
+
+test("a mistyped set can be removed; an emptied session disappears", async () => {
+  const { removeLoggedSet, setsForLiftDay } = await import("../workoutLog");
+  const logs: WorkoutLog[] = [
+    {
+      id: "a",
+      exerciseId: "bench-press",
+      exerciseName: "Bench Press",
+      date: "2026-12-04T10:00:00",
+      sets: [
+        { setNumber: 1, weightKg: 60, reps: 8, restSeconds: 90, durationSeconds: 40 },
+        { setNumber: 2, weightKg: 600, reps: 8, restSeconds: 90, durationSeconds: 40 }
+      ]
+    },
+    {
+      id: "b",
+      exerciseId: "bench-press",
+      exerciseName: "Bench Press",
+      date: "2026-12-03T10:00:00",
+      sets: [{ setNumber: 1, weightKg: 55, reps: 8, restSeconds: 90, durationSeconds: 40 }]
+    }
+  ];
+  const today = setsForLiftDay(logs, "bench press", "2026-12-04");
+  assert.deepEqual(today.map((set) => set.weightKg), [60, 600]);
+  const fixed = removeLoggedSet(logs, today[1].ref);
+  assert.deepEqual(fixed[0].sets.map((set) => [set.setNumber, set.weightKg]), [[1, 60]]);
+  const emptied = removeLoggedSet(fixed, setsForLiftDay(fixed, "Bench Press", "2026-12-03")[0].ref);
+  assert.deepEqual(emptied.map((log) => log.id), ["a"]);
+});

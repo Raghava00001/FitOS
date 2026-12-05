@@ -254,6 +254,17 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       textTransform: "uppercase",
       letterSpacing: 2
     },
+    historySetRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: spacing.sm
+    },
+    historyHint: {
+      color: palette.textMuted,
+      fontSize: 12,
+      lineHeight: 18
+    },
     historySessionLine: {
       color: palette.text,
       fontSize: 15,

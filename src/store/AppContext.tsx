@@ -15,7 +15,7 @@ import {
   undoHabitSlotForDay
 } from "../engine/habits";
 import { localDateKey, toLocalDayKey } from "../engine/dates";
-import { appendQuickSet, importLegacyMemory } from "../engine/workoutLog";
+import { appendQuickSet, importLegacyMemory, removeLoggedSet, SetRef } from "../engine/workoutLog";
 import { findCheckIn, upsertCheckIn } from "../engine/checkIn";
 import { EXERCISES } from "../data/exercises";
 import { readLegacyExerciseMemory } from "./legacyMemory";
@@ -74,6 +74,9 @@ type AppContextValue = {
   logFood: (item: FoodItem) => void;
   /** Removes one food log entry (identified by its loggedAt timestamp). */
   removeFoodLog: (loggedAt: string) => void;
+  /** Deletes one saved set (e.g. a typo); an emptied session is removed. */
+  removeSet: (ref: SetRef) => void;
+  removeHabit: (habitId: string) => void;
   choosePlan: (planId: string) => void;
   drawChallenge: () => void;
   completeChallenge: () => void;
@@ -427,6 +430,14 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     });
   };
 
+  const removeSet: AppContextValue["removeSet"] = (ref) => {
+    setState((current) => ({ ...current, workoutLogs: removeLoggedSet(current.workoutLogs, ref) }));
+  };
+
+  const removeHabit: AppContextValue["removeHabit"] = (habitId) => {
+    setState((current) => ({ ...current, habits: current.habits.filter((habit) => habit.id !== habitId) }));
+  };
+
   const removeFoodLog: AppContextValue["removeFoodLog"] = (loggedAt) => {
     setState((current) => {
       const foodLogs = current.foodLogs.filter((entry) => entry.loggedAt !== loggedAt);
@@ -485,6 +496,8 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     addHabit,
     logFood,
     removeFoodLog,
+    removeSet,
+    removeHabit,
     choosePlan,
     drawChallenge,
     completeChallenge,

@@ -143,3 +143,32 @@ export const parseSetInput = (
   if (!Number.isInteger(reps) || reps < 1 || reps > 100) return { ok: false, error: SET_INPUT_ERROR };
   return { ok: true, weightKg: Math.round(weightKg * 100) / 100, reps };
 };
+
+/** Points at one saved set. */
+export type SetRef = { logId: string; setIndex: number };
+
+/** Every set of a lift on one local day, in the order they were done, with a reference for removal. */
+export const setsForLiftDay = (logs: WorkoutLog[], exerciseName: string, dayKey: string) =>
+  logs
+    .filter((log) => sameName(log.exerciseName, exerciseName))
+    .flatMap((log) =>
+      log.sets.map((set, setIndex) => ({
+        ref: { logId: log.id, setIndex } as SetRef,
+        weightKg: set.weightKg,
+        reps: set.reps,
+        rir: set.rir,
+        date: set.loggedAt ?? log.date
+      }))
+    )
+    .filter((entry) => toLocalDayKey(entry.date) === dayKey)
+    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+/** Removes one set, renumbers the rest, and drops the session if it is left empty. */
+export const removeLoggedSet = (logs: WorkoutLog[], ref: SetRef): WorkoutLog[] =>
+  logs.flatMap((log) => {
+    if (log.id !== ref.logId) return [log];
+    const sets = log.sets
+      .filter((_, index) => index !== ref.setIndex)
+      .map((set, index) => ({ ...set, setNumber: index + 1 }));
+    return sets.length > 0 ? [{ ...log, sets }] : [];
+  });

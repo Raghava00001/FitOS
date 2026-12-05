@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { GhostButton, LabeledInput, MiniStat, PrimaryButton, SectionCard } from "../../components/ui";
 import { localDateKey } from "../../engine/dates";
 import { buildJumpCheck, formatShortDate, formatTarget } from "../../engine/fitness";
+import { readNumber } from "../../engine/profileInput";
 import type { ExerciseMemoryEntry } from "../../hooks/useExerciseMemory";
 import { RirPicker } from "../../components/RirPicker";
 import { useApp } from "../../store/AppContext";
@@ -154,9 +155,9 @@ const CoachGuardrailsCard = ({ advice }: { advice: ProgressionAdvice | null }) =
   const [targetJump, setTargetJump] = useState("100");
 
   const jumpCheck = useMemo(() => {
-    const current = Number(currentJump);
-    const target = Number(targetJump);
-    if (!current || !target || target <= current) return null;
+    const current = readNumber(currentJump);
+    const target = readNumber(targetJump);
+    if (!(current > 0) || !(target > current) || target > 1000) return null;
     return buildJumpCheck(current, target);
   }, [currentJump, targetJump]);
 
@@ -179,13 +180,13 @@ const CoachGuardrailsCard = ({ advice }: { advice: ProgressionAdvice | null }) =
         </View>
       ) : null}
       <View style={styles.grid}>
-        <LabeledInput label="Current weight" value={currentJump} onChangeText={setCurrentJump} keyboardType="numeric" />
-        <LabeledInput label="Target weight" value={targetJump} onChangeText={setTargetJump} keyboardType="numeric" />
+        <LabeledInput label="Current (kg)" value={currentJump} onChangeText={setCurrentJump} keyboardType="numeric" />
+        <LabeledInput label="Target (kg)" value={targetJump} onChangeText={setTargetJump} keyboardType="numeric" />
       </View>
       {jumpCheck ? (
         <View style={styles.jumpCard}>
           <Text style={styles.jumpHeadline}>{jumpCheck.summary}</Text>
-          <Text style={styles.copy}>Risk band: {jumpCheck.risk} - path: {jumpCheck.steps.join(" -> ")}</Text>
+          <Text style={styles.copy}>Risk: {jumpCheck.risk}</Text>
         </View>
       ) : (
         <Text style={styles.copy}>Enter a heavier target than your current load to get a staged progression path.</Text>

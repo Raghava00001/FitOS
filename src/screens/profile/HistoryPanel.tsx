@@ -4,7 +4,8 @@ import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SectionCard } from "../../components/ui";
 import { formatShortDate } from "../../engine/fitness";
-import { memoryEntriesFor } from "../../engine/workoutLog";
+import { memoryEntriesFor, setsForLiftDay } from "../../engine/workoutLog";
+import { ConfirmRemoveButton } from "../../components/ConfirmRemoveButton";
 import { useApp } from "../../store/AppContext";
 import { buildExerciseHistoryRows, groupHistoryByDay, HistoryRow } from "./helpers";
 import { useProfileStyles } from "./styles";
@@ -28,7 +29,7 @@ const useWorkoutHistory = () => {
 const plural = (count: number) => `${count} ${count === 1 ? "set" : "sets"}`;
 
 export const HistoryPanel = () => {
-  const { palette } = useApp();
+  const { palette, state, removeSet } = useApp();
   const styles = useProfileStyles();
   const { rows, loading, error } = useWorkoutHistory();
   const [expandedKey, setExpandedKey] = useState("");
@@ -88,9 +89,23 @@ export const HistoryPanel = () => {
                     </Pressable>
                     {expanded ? (
                       <View style={styles.historyExpanded}>
-                        {expandedSessions.length <= 1 ? (
-                          <Text style={styles.copy}>This is the only session for this lift so far.</Text>
-                        ) : (
+                        <Text style={styles.historySessionTitle}>Sets on {formatShortDate(log.day)}</Text>
+                        {setsForLiftDay(state.workoutLogs, log.exerciseName, log.day).map((set, index) => {
+                          const text = `${set.weightKg} kg x ${set.reps}${set.rir !== undefined ? `, ${set.rir} left` : ""}`;
+                          return (
+                            <View key={`${set.ref.logId}-${set.ref.setIndex}`} style={styles.historySetRow}>
+                              <Text style={styles.historySessionLine}>
+                                {index + 1}. {text}
+                              </Text>
+                              <ConfirmRemoveButton itemLabel={text} onConfirm={() => removeSet(set.ref)} />
+                            </View>
+                          );
+                        })}
+                        <Text style={styles.historyHint}>Remove a set you logged by mistake; your PR and suggestions update.</Text>
+                        {expandedSessions.length <= 1 ? null : (
+                          <Text style={styles.historySessionTitle}>All sessions</Text>
+                        )}
+                        {expandedSessions.length <= 1 ? null : (
                           expandedSessions.map((entry) => (
                             <View key={entry.key} style={styles.historySession}>
                               <Text style={styles.historySessionTitle}>{formatShortDate(entry.day)}</Text>

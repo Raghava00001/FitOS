@@ -449,23 +449,35 @@ export const formatTarget = (advice: Pick<ProgressionAdvice, "recommendedWeightK
     ? `Next: ${advice.recommendedWeightKg} kg x ${advice.targetReps} reps`
     : `Next: ${advice.targetReps} reps`;
 
+/** Most steps a path will list; a longer path means the target is too far off to plan in one go. */
+export const MAX_PATH_STEPS = 24;
+
+/**
+ * A staged path from today's load to a heavier target: each step is about 5% of the current load,
+ * rounded to a loadable step (1 kg under 20 kg, 2.5 kg above), roughly one step a week.
+ */
 export const buildJumpCheck = (currentWeight: number, targetWeight: number): JumpCheckResult => {
   const percentageJump = ((targetWeight - currentWeight) / currentWeight) * 100;
-  const risk =
-    percentageJump > 15 ? "high" : percentageJump > 8 ? "moderate" : "low";
+  const risk = percentageJump > 15 ? "high" : percentageJump > 8 ? "moderate" : "low";
   const steps: number[] = [currentWeight];
   let cursor = currentWeight;
-  const increment = targetWeight - currentWeight >= 15 ? 5 : 2.5;
-  while (cursor < targetWeight) {
-    cursor = Math.min(targetWeight, roundToStep(cursor + increment));
-    if (steps[steps.length - 1] !== cursor) steps.push(cursor);
+  while (cursor < targetWeight && steps.length <= MAX_PATH_STEPS) {
+    const unit = cursor < 20 ? 1 : 2.5;
+    const next = Math.max(cursor + unit, roundToStep(cursor * 1.05, unit));
+    cursor = Math.min(targetWeight, next);
+    steps.push(Number(cursor.toFixed(2)));
   }
-  const summary =
-    risk === "high"
-      ? `That is a ${Math.round(percentageJump)}% jump. Injury risk is high. Suggested path: ${steps.join(" -> ")} over 4-6 weeks.`
+  const reached = steps[steps.length - 1] >= targetWeight;
+  const weeks = steps.length - 1;
+  const path = steps.join(" -> ");
+  const jump = `That is a ${Math.round(percentageJump)}% jump.`;
+  const summary = !reached
+    ? `${jump} That is more than ${MAX_PATH_STEPS} small steps away: set a nearer target first. Start: ${path}.`
+    : risk === "high"
+      ? `${jump} Too big for one move. Take it in about ${weeks} steps, roughly one a week: ${path}.`
       : risk === "moderate"
-        ? `That is a ${Math.round(percentageJump)}% jump. Progress it in smaller steps: ${steps.join(" -> ")}.`
-        : `That is a ${Math.round(percentageJump)}% jump. Keep technique sharp and only move if the last block was solid.`;
+        ? `${jump} Split it into ${weeks} steps: ${path}.`
+        : `${jump} A small move: take it once your last session at ${currentWeight} kg felt solid.`;
   return {
     percentageJump: Number(percentageJump.toFixed(1)),
     risk,
