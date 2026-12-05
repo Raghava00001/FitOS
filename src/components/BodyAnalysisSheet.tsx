@@ -60,8 +60,9 @@ export const BodyAnalysisSheet = ({
   const targetBMI = profile.primaryGoal === "fat loss" ? 22 : profile.primaryGoal === "bulking" ? 24.2 : 23;
   const targetWeight = getWeightForBMI(profile.heightCm, targetBMI);
   const targetDelta = targetWeight - profile.weightKg;
-  const bmiZone = metrics.bmi < 18.5 ? "Under" : metrics.bmi < 25 ? "Balanced" : metrics.bmi < 30 ? "Over" : "High";
-  const diagnosisColors = [palette.reportMint, "#d7f5cf", "#fff2c9", "#ffd8c2", "#ffc7c7"];
+  // WHO bands: under 18.5, 18.5-25, 25-30, 30-35, 35+. Theme colours so both modes read well.
+  const diagnosisZones = ["Under", "Balanced", "Over", "High", "Risk"];
+  const diagnosisColors = [palette.blue, palette.lime, palette.gold, palette.orange, palette.red];
   const activeZoneIndex = metrics.bmi < 18.5 ? 0 : metrics.bmi < 25 ? 1 : metrics.bmi < 30 ? 2 : metrics.bmi < 35 ? 3 : 4;
 
   return (
@@ -203,15 +204,15 @@ export const BodyAnalysisSheet = ({
               key={`${color}-${index}`}
               style={[
                 styles.diagnosisSlice,
-                { backgroundColor: color },
+                { backgroundColor: color, opacity: index === activeZoneIndex ? 1 : 0.35 },
                 index === activeZoneIndex ? styles.diagnosisSliceActive : null
               ]}
             />
           ))}
         </View>
         <View style={styles.diagnosisLabels}>
-          {["Under", "Balanced", "Over", "High", "Risk"].map((item) => (
-            <Text key={item} style={[styles.reportRange, item === bmiZone ? styles.activeDiagnosis : null]}>
+          {diagnosisZones.map((item, index) => (
+            <Text key={item} style={[styles.reportRange, index === activeZoneIndex ? styles.activeDiagnosis : null]}>
               {item}
             </Text>
           ))}
@@ -229,7 +230,7 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       padding: spacing.md,
       gap: spacing.md,
       borderWidth: 1,
-      borderColor: palette.line
+      borderColor: palette.divider
     },
     sheetHeader: {
       flexDirection: "row",
@@ -313,7 +314,7 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
     track: {
       height: 10,
       borderRadius: radius.pill,
-      backgroundColor: "#ffffff90",
+      backgroundColor: palette.panelMuted,
       overflow: "hidden"
     },
     trackFill: {
@@ -333,7 +334,7 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       gap: spacing.sm,
       paddingBottom: 8,
       borderBottomWidth: 1,
-      borderBottomColor: "#ffffff80"
+      borderBottomColor: palette.divider
     },
     controlLabel: {
       flex: 1,

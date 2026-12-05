@@ -30,7 +30,7 @@ const OFF_BASE = "https://world.openfoodfacts.org";
 
 export const buildFoodSearchUrl = (query: string) =>
   `${OFF_BASE}/cgi/search.pl?search_terms=${encodeURIComponent(query)}&json=1&page_size=10&lc=en` +
-  "&tagtype_0=countries&tag_contains_0=contains&tag_0=india&fields=product_name,nutriments";
+  "&fields=product_name,nutriments";
 
 export const buildBarcodeUrl = (barcode: string) =>
   `${OFF_BASE}/api/v2/product/${encodeURIComponent(barcode)}.json?fields=product_name,nutriments`;

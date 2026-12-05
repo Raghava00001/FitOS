@@ -73,7 +73,7 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       width: 10,
       height: 10,
       borderRadius: radius.pill,
-      backgroundColor: palette.line,
+      backgroundColor: palette.divider,
     },
     dotActive: {
       width: 22,

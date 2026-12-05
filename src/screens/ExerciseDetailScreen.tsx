@@ -3,7 +3,6 @@ import { Linking, ScrollView, StyleSheet, Text, useWindowDimensions, View } from
 import { LineChart } from "react-native-chart-kit";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { ExerciseDemo } from "../components/ExerciseDemo";
-import { SetLogger } from "../components/SetLogger";
 import { GhostButton, LabeledInput, MiniStat, PrimaryButton, SectionCard } from "../components/ui";
 import { EXERCISES } from "../data/exercises";
 import { formatShortDate, formatTarget, getExerciseById, getExerciseLogs, recommendProgression } from "../engine/fitness";
@@ -239,7 +238,6 @@ export const ExerciseDetailScreen = ({ route, navigation }: Props) => {
         {exercise.instructions.map((step, i) => (
           <Text key={`inst-${i}`} style={styles.copy}>{i + 1}. {step}</Text>
         ))}
-        <SetLogger exerciseName={exercise.name} />
         <GhostButton label="Open YouTube reference" onPress={() => void openRef()} />
       </SectionCard>
 
@@ -265,7 +263,7 @@ export const ExerciseDetailScreen = ({ route, navigation }: Props) => {
               decimalPlaces: 0,
               color: (o = 1) => `rgba(34, 211, 238, ${o})`,
               labelColor: () => palette.textMuted,
-              propsForBackgroundLines: { stroke: palette.line, strokeWidth: 1 },
+              propsForBackgroundLines: { stroke: palette.divider, strokeWidth: 1 },
               propsForDots: { r: "3" }
             }}
           />

@@ -117,6 +117,7 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       transform: [{ scale: 0.985 }]
     },
     foodMeta: {
+      flex: 1,
       gap: 4
     },
     cardTitle: {
@@ -164,7 +165,7 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       gap: spacing.sm,
       paddingVertical: spacing.xs,
       borderBottomWidth: 1,
-      borderBottomColor: palette.line
+      borderBottomColor: palette.divider
     },
     actionRow: {
       flexDirection: "row",

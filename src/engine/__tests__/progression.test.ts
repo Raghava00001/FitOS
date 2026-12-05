@@ -174,3 +174,9 @@ test("a target that is far away asks for a nearer goal instead of a huge list", 
   assert.ok(far.steps.length <= MAX_PATH_STEPS + 1);
   assert.match(far.summary, /set a nearer target/);
 });
+
+test("a jump check without a working weight does not divide by zero", () => {
+  const empty = buildJumpCheck(0, 60);
+  assert.equal(empty.percentageJump, 0);
+  assert.deepEqual(empty.steps, []);
+});

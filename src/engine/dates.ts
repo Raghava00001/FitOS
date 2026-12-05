@@ -48,3 +48,17 @@ export const shiftDayKey = (value: string, days: number) => {
   date.setDate(date.getDate() + days);
   return localDateKey(date);
 };
+
+/**
+ * Day keys for a month laid out in Sunday-first weeks, padded with null to whole weeks.
+ * A month needs 5 or 6 rows (a 31-day month starting on Friday or Saturday needs 6).
+ */
+export const monthGridDayKeys = (year: number, monthIndex: number): Array<string | null> => {
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+  const offset = new Date(year, monthIndex, 1).getDay();
+  const cellCount = Math.ceil((offset + daysInMonth) / 7) * 7;
+  return Array.from({ length: cellCount }, (_, cellIndex) => {
+    const day = cellIndex - offset + 1;
+    return day < 1 || day > daysInMonth ? null : localDateKey(new Date(year, monthIndex, day));
+  });
+};

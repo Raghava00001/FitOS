@@ -457,6 +457,14 @@ export const MAX_PATH_STEPS = 24;
  * rounded to a loadable step (1 kg under 20 kg, 2.5 kg above), roughly one step a week.
  */
 export const buildJumpCheck = (currentWeight: number, targetWeight: number): JumpCheckResult => {
+  if (!(currentWeight > 0) || !Number.isFinite(targetWeight)) {
+    return {
+      percentageJump: 0,
+      risk: "low",
+      steps: [],
+      summary: "Log a working weight first, then FitOS can plan the jump."
+    };
+  }
   const percentageJump = ((targetWeight - currentWeight) / currentWeight) * 100;
   const risk = percentageJump > 15 ? "high" : percentageJump > 8 ? "moderate" : "low";
   const steps: number[] = [currentWeight];

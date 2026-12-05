@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  applyChallengeRecovery,
   getAtRiskHabits,
   getBrokenHabits,
   getWorkoutPR,
@@ -68,4 +69,13 @@ test("getWorkoutPR ignores logs without sets", () => {
   ];
   assert.equal(getWorkoutPR(logs), "Bench: 80 kg x 5");
   assert.equal(getWorkoutPR([]), null);
+});
+
+test("challenge recovery restores only habits whose streak broke", () => {
+  const broken = habit({ id: "broken", lastCompletedDate: shiftDayKey(TODAY, -3), streak: 4 });
+  const healthy = habit({ id: "healthy", lastCompletedDate: shiftDayKey(TODAY, -1), streak: 7 });
+  const result = applyChallengeRecovery([broken, healthy], TODAY);
+  assert.equal(result[0].lastCompletedDate, TODAY);
+  assert.equal(result[1], healthy);
+  assert.equal(result[1].streak, 7);
 });

@@ -255,3 +255,9 @@ export const restoreHabitStreak = (habit: Habit, today = todayKey()): Habit => {
     streakBeforeToday: { streak: normalized.streak, lastCompletedDate: normalized.lastCompletedDate }
   };
 };
+
+/** A completed recovery challenge restores only the habits whose streak had broken. */
+export const applyChallengeRecovery = (habits: Habit[], today = todayKey()): Habit[] => {
+  const brokenIds = new Set(getBrokenHabits(habits.map((habit) => normalizeHabitForToday(habit, today)), today).map((habit) => habit.id));
+  return habits.map((habit) => (brokenIds.has(habit.id) ? restoreHabitStreak(habit, today) : habit));
+};

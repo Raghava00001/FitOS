@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AppState as NativeAppState, Appearance, useColorScheme } from "react-native";
-import { syncHabitReminders, notifyStreakMilestone, notifyStreakBroken, scheduleRecoveryReminder } from "../engine/reminders";
+import { cancelRecoveryReminder, notifyStreakMilestone, scheduleRecoveryReminder, syncHabitReminders } from "../engine/reminders";
 import { deriveMetrics } from "../engine/fitness";
 import { generateDietPlan, recommendSupplements } from "../engine/nutrition";
 import { getWorkoutSplitOptions } from "../engine/plans";
@@ -11,10 +11,10 @@ import {
   makeDefaultHabits,
   completeHabitSlotForDay,
   normalizeHabitForToday,
-  restoreHabitStreak,
+  applyChallengeRecovery,
   undoHabitSlotForDay
 } from "../engine/habits";
-import { localDateKey, toLocalDayKey } from "../engine/dates";
+import { daysBetween, localDateKey, toLocalDayKey } from "../engine/dates";
 import { appendQuickSet, importLegacyMemory, removeLoggedSet, SetRef } from "../engine/workoutLog";
 import { findCheckIn, upsertCheckIn } from "../engine/checkIn";
 import { EXERCISES } from "../data/exercises";
@@ -97,12 +97,6 @@ const AppContext = createContext<AppContextValue | undefined>(undefined);
 const createId = (prefix: string) =>
   `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-
-const daysBetween = (fromDateKey: string, toDateKey: string) => {
-  const start = new Date(`${fromDateKey}T00:00:00`);
-  const end = new Date(`${toDateKey}T00:00:00`);
-  return Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-};
 
 const themeFromScheme = (scheme: string | null | undefined): ThemeMode =>
   scheme === "light" ? "light" : "dark";
@@ -453,8 +447,8 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
   const drawChallenge = () => {
     const challenge = getRandomChallenge();
     setState((current) => ({ ...current, activeChallenge: challenge }));
-    // Remind at 20:00 if challenge isn't completed by end of day
-    void scheduleRecoveryReminder(challenge.title, 20, 0);
+    // One reminder at 20:00 tonight if it isn't done by then.
+    void scheduleRecoveryReminder(challenge.title, 20, 0).catch(() => undefined);
   };
 
 
@@ -467,11 +461,10 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
         ...current,
         activeChallenge: null,
         completedChallengeIds: [...current.completedChallengeIds, activeChallenge.id],
-        habits: current.habits.map((habit) => {
-          return restoreHabitStreak(normalizeHabit(habit), today);
-        })
+        habits: applyChallengeRecovery(current.habits.map(normalizeHabit), today)
       };
     });
+    void cancelRecoveryReminder().catch(() => undefined);
   };
 
   const value: AppContextValue = {

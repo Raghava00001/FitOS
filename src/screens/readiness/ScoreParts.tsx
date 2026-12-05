@@ -53,7 +53,7 @@ export const ScoreDial = ({ value, color }: { value: number; color: string }) =>
       accessibilityValue={{ min: 0, max: 100, now: Math.round(safeValue) }}
     >
       <Svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`}>
-        <Circle cx={SIZE / 2} cy={SIZE / 2} r={RING_RADIUS} stroke={palette.line} strokeWidth={STROKE} fill="none" />
+        <Circle cx={SIZE / 2} cy={SIZE / 2} r={RING_RADIUS} stroke={palette.divider} strokeWidth={STROKE} fill="none" />
         <Circle cx={SIZE / 2} cy={SIZE / 2} r={RING_RADIUS} stroke={`${color}26`} strokeWidth={STROKE + 8} fill="none" />
         <AnimatedCircle
           cx={SIZE / 2}
@@ -83,7 +83,7 @@ export const FactorBar = ({ factor }: { factor: ReadinessFactor }) => {
   const color = toneColor(factor.tone);
 
   return (
-    <View style={[factorStyles.row, { borderBottomColor: palette.line }]}>
+    <View style={[factorStyles.row, { borderBottomColor: palette.divider }]}>
       <View style={factorStyles.topRow}>
         <View style={factorStyles.labelWrap}>
           <Text style={[factorStyles.label, { color: palette.text }]}>{factor.label}</Text>

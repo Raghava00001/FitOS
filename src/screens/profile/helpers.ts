@@ -14,11 +14,15 @@ export const PROFILE_MODES: Array<{ id: ProfileMode; label: string }> = [
   { id: "backup", label: "Backup" }
 ];
 
+/** Every goal onboarding offers, so editing the profile never swaps a goal for a default. */
 export const GOAL_OPTIONS: Array<{ label: string; value: FitnessGoal }> = [
   { label: "fat loss", value: "fat loss" },
   { label: "lean body", value: "lean body" },
   { label: "bulking", value: "bulking" },
-  { label: "strength", value: "strength gain" }
+  { label: "strength", value: "strength gain" },
+  { label: "bodybuilding", value: "bodybuilding" },
+  { label: "Olympic-style", value: "Olympic-style fitness" },
+  { label: "sports", value: "sports-based fitness" }
 ];
 
 type MemoryEntry = { weight: number; reps: number; date: string };

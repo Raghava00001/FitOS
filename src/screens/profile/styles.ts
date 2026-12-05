@@ -245,7 +245,7 @@ const createStyles = (palette: ReturnType<typeof useApp>["palette"]) =>
       gap: 4,
       paddingTop: spacing.sm,
       borderTopWidth: 1,
-      borderTopColor: palette.line
+      borderTopColor: palette.divider
     },
     historySessionTitle: {
       color: palette.textMuted,

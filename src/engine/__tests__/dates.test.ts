@@ -30,3 +30,14 @@ test("shiftDayKey crosses month and year boundaries", () => {
   assert.equal(shiftDayKey("2026-03-01", -1), "2026-02-28");
   assert.equal(shiftDayKey("2026-12-31", 1), "2027-01-01");
 });
+
+test("month grids keep every day, using six rows when a month needs them", async () => {
+  const { monthGridDayKeys } = await import("../dates");
+  // May 2026 starts on a Friday and has 31 days: 5 blanks + 31 days = 36 cells, so 6 rows.
+  const may = monthGridDayKeys(2026, 4);
+  assert.equal(may.length, 42);
+  assert.equal(may.filter(Boolean).length, 31);
+  assert.equal(may.filter(Boolean).at(-1), "2026-05-31");
+  // February 2026 starts on a Sunday with 28 days: exactly 4 rows.
+  assert.equal(monthGridDayKeys(2026, 1).length, 28);
+});

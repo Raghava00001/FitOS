@@ -6,7 +6,10 @@ export type AppPalette = {
   panel: string;
   panelAlt: string;
   panelMuted: string;
+  /** Card borders: transparent on purpose, so cards stay borderless. */
   line: string;
+  /** A visible hairline for row dividers, chart grids and empty tracks. */
+  divider: string;
   text: string;
   textMuted: string;
   teal: string;
@@ -45,6 +48,7 @@ export const darkColors: AppPalette = {
   panelAlt: "#262622",
   panelMuted: "#2D2D29",
   line: "transparent",
+  divider: "#383832",
   text: "#F4F4EC",
   textMuted: "#8E8F83",
   teal: "#C59E6F",
@@ -83,6 +87,7 @@ export const lightColors: AppPalette = {
   panelAlt: "#FAF9F5",
   panelMuted: "#EFECE3",
   line: "transparent",
+  divider: "#E2DED2",
   text: "#121210",
   textMuted: "#6B6C60",
   teal: "#C59E6F",

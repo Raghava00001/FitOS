@@ -81,8 +81,19 @@ const ensureAndroidChannels = async () => {
   });
 };
 
+/** Habit reminders carry this prefix, so they can be replaced without touching other reminders. */
+export const HABIT_REMINDER_PREFIX = "fitos-habit-";
+export const RECOVERY_REMINDER_ID = "fitos-recovery-challenge";
+
+/** Cancels only habit reminders; the recovery reminder and one-off alerts are left alone. */
 export const clearHabitReminders = async () => {
-  await Notifications.cancelAllScheduledNotificationsAsync();
+  if (Platform.OS === "web") return;
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  await Promise.all(
+    scheduled
+      .filter((item) => item.identifier.startsWith(HABIT_REMINDER_PREFIX))
+      .map((item) => Notifications.cancelScheduledNotificationAsync(item.identifier))
+  );
 };
 
 export const syncHabitReminders = async (
@@ -90,7 +101,8 @@ export const syncHabitReminders = async (
   reminderMode?: ReminderMode | null
 ) => {
   if (!shouldScheduleNotifications(reminderMode)) {
-    await clearHabitReminders();
+    // Reminders switched off: nothing from FitOS should fire.
+    if (Platform.OS !== "web") await Notifications.cancelAllScheduledNotificationsAsync();
     return;
   }
 
@@ -108,6 +120,7 @@ export const syncHabitReminders = async (
       if (!parsed) continue;
 
       await Notifications.scheduleNotificationAsync({
+        identifier: `${HABIT_REMINDER_PREFIX}${habit.id}-${slot}`,
         content: {
           title: `FitOS ${meta.title}`,
           body: `${habit.name} - tap to log ${slot}`,
@@ -125,28 +138,20 @@ export const syncHabitReminders = async (
   }
 };
 
-export const notifyStreakBroken = async (habitName: string, streakDays: number) => {
+/**
+ * One reminder tonight (not every day) to finish the recovery challenge. Scheduling again
+ * replaces it; if the time has already passed today, nothing is scheduled.
+ */
+export const scheduleRecoveryReminder = async (challengeTitle: string, hour = 20, minute = 0, now = new Date()) => {
+  const at = new Date(now);
+  at.setHours(hour, minute, 0, 0);
+  if (at.getTime() <= now.getTime()) return;
   const granted = await ensurePermissions();
   if (!granted) return;
   await ensureAndroidChannels();
 
   await Notifications.scheduleNotificationAsync({
-    content: {
-      title: "FitOS Streak at risk",
-      body: `${habitName} - ${streakDays}-day streak needs saving. Open FitOS to draw a recovery challenge.`,
-      data: { type: "streak_broken", habitName, streakDays },
-      sound: "default",
-    },
-    trigger: null,
-  });
-};
-
-export const scheduleRecoveryReminder = async (challengeTitle: string, hour = 20, minute = 0) => {
-  const granted = await ensurePermissions();
-  if (!granted) return;
-  await ensureAndroidChannels();
-
-  await Notifications.scheduleNotificationAsync({
+    identifier: RECOVERY_REMINDER_ID,
     content: {
       title: "FitOS Recovery challenge pending",
       body: `"${challengeTitle}" - complete it today to restore your streak.`,
@@ -154,33 +159,16 @@ export const scheduleRecoveryReminder = async (challengeTitle: string, hour = 20
       sound: "default",
     },
     trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.DAILY,
-      hour,
-      minute,
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      date: at,
       channelId: CHANNEL.RECOVERY,
     },
   });
 };
 
-export const scheduleWorkoutReminder = async (hour = 7, minute = 0) => {
-  const granted = await ensurePermissions();
-  if (!granted) return;
-  await ensureAndroidChannels();
-
-  await Notifications.scheduleNotificationAsync({
-    content: {
-      title: "FitOS Train day",
-      body: "Your plan is loaded. Open FitOS to see today's readiness and suggested load.",
-      data: { type: "workout_reminder" },
-      sound: "default",
-    },
-    trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.DAILY,
-      hour,
-      minute,
-      channelId: CHANNEL.WORKOUT,
-    },
-  });
+export const cancelRecoveryReminder = async () => {
+  if (Platform.OS === "web") return;
+  await Notifications.cancelScheduledNotificationAsync(RECOVERY_REMINDER_ID);
 };
 
 export const notifyStreakMilestone = async (streakDays: number) => {

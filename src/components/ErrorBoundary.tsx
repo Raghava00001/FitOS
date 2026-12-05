@@ -21,9 +21,12 @@ type ErrorUtilsShape = {
 };
 
 /** Also records errors thrown outside rendering (timers, promises reaching the global handler). */
+let globalLoggerInstalled = false;
+
 export const installGlobalErrorLogger = () => {
   const errorUtils = (globalThis as { ErrorUtils?: ErrorUtilsShape }).ErrorUtils;
-  if (!errorUtils) return;
+  if (!errorUtils || globalLoggerInstalled) return;
+  globalLoggerInstalled = true;
   const previous = errorUtils.getGlobalHandler();
   errorUtils.setGlobalHandler((error, isFatal) => {
     void recordCrash(describeError(error, Boolean(isFatal)));

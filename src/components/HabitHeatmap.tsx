@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useApp } from "../store/AppContext";
 import { radius, spacing } from "../theme";
 
-import { localDateKey as toDateKey } from "../engine/dates";
+import { daysBetween, localDateKey as toDateKey, monthGridDayKeys } from "../engine/dates";
 
 const buildFallbackHistory = (streak: number) => {
   const safeLength = Math.min(Math.max(streak, 0), 45);
@@ -41,7 +41,7 @@ export const HabitHeatmap = ({
 
   const getDotColor = (dateKey: string) => {
     if (!historySet.has(dateKey)) return palette.heatEmpty;
-    const daysAgo = Math.floor((Date.now() - new Date(dateKey).getTime()) / (1000 * 60 * 60 * 24));
+    const daysAgo = daysBetween(dateKey, toDateKey());
     if (daysAgo <= 7) return palette.heatHigh;
     if (daysAgo <= 21) return palette.heatMid;
     return palette.heatLow;
@@ -74,14 +74,7 @@ export const HabitHeatmap = ({
       <View style={styles.monthWrap}>
         {months.map((month) => {
           const monthLabel = month.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
-          const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
-          const offset = new Date(month.getFullYear(), month.getMonth(), 1).getDay();
-          const cells = Array.from({ length: 35 }, (_, cellIndex) => {
-            const dateNumber = cellIndex - offset + 1;
-            if (dateNumber < 1 || dateNumber > daysInMonth) return null;
-            const date = new Date(month.getFullYear(), month.getMonth(), dateNumber);
-            return toDateKey(date);
-          });
+          const cells = monthGridDayKeys(month.getFullYear(), month.getMonth());
 
           return (
             <View key={`${month.getFullYear()}-${month.getMonth()}`} style={styles.monthCard}>

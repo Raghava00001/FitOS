@@ -30,7 +30,11 @@ export const TodayPanel = ({ habits }: Props) => {
         <View style={styles.metricRow}>
           <MiniStat label="Weekly sessions" value={`${weekly.sessions}`} />
           <MiniStat label="Monthly volume" value={`${monthly.volume} kg`} />
-          <MiniStat label="Body fat" value={`${state.profile?.bodyFatPct ?? "--"}%`} />
+          <MiniStat
+            label="Body fat"
+            value={state.profile ? `${state.profile.bodyFatMeasured === false ? "~" : ""}${state.profile.bodyFatPct}%` : "--"}
+            detail={state.profile?.bodyFatMeasured === false ? "assumed" : undefined}
+          />
         </View>
       </SectionCard>
 
